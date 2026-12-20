@@ -440,7 +440,7 @@ Nhắn cho agent, ví dụ:
 
 > Dùng deck-kit làm bộ slide 20 phút về bộ lọc Kalman để trình bày trên lớp.
 
-Agent hỏi vài câu, cho xem trước ba mẫu, rồi làm bộ slide hoàn chỉnh. Muốn tự làm thì dùng các lệnh sau (tên mẫu là tên thư mục trong `templates/`):
+Agent hỏi vài câu, mở một trang so sánh ba mẫu để bạn chọn, rồi làm bộ slide hoàn chỉnh. Muốn tự làm thì dùng các lệnh sau (tên mẫu là tên thư mục trong `templates/`):
 
 ```bash
 node scripts/new-deck.mjs vellum ~/slides/kalman      # từ một mẫu

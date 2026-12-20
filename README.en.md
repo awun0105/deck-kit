@@ -440,7 +440,7 @@ Ask your agent, for example:
 
 > Use deck-kit to make me a 20-minute deck about Kalman filters for my class.
 
-The agent asks a few questions, shows three template previews, then builds the deck. To work by hand (template names are the folders in `templates/`):
+The agent asks a few questions, opens one page with three covers for you to choose from, then builds the deck. To work by hand (template names are the folders in `templates/`):
 
 ```bash
 node scripts/new-deck.mjs vellum ~/slides/kalman       # from a template

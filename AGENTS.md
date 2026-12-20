@@ -49,22 +49,12 @@ For each of the 3 candidates:
 
 These three preview files should be self-contained — opening any of them shows that template's title slide, populated with the user's real content.
 
-### Step 4 — Open all 3 previews in the browser, send paths to user
+### Step 4 — Open one comparison page and wait for a choice
 
-Open each of the 3 preview files in the browser — `open <path>` on macOS, `xdg-open <path>` on Linux, `start <path>` on Windows. Then send the user a message like:
-
-> "Three options to compare:
->
-> 1. **<Template A>** — <one-line tone description>
->    `/path/to/previews/01-template-a.html`
-> 2. **<Template B>** — <one-line tone description>
->    `/path/to/previews/02-template-b.html`
-> 3. **<Template C>** — <one-line tone description>
->    `/path/to/previews/03-template-c.html`
->
-> Which one feels right?"
-
-Wait for the user to pick.
+1. Render each finished cover to a thumbnail in a headless browser. Wait for fonts and entrance animations. Use the personalized covers, not the stock screenshots.
+2. Create `previews/index.html` with all three thumbnails side by side, stacked on narrow screens. Label each with its number and template name. Link each thumbnail to its full-size HTML using a relative path. A full-size view opens only when the user clicks its thumbnail.
+3. Verify all three images and links work locally. **Automatically open only `previews/index.html`**, once, using the platform command in §7. Never launch the three covers separately, including on retries.
+4. Send the single absolute path to the comparison page and ask the user to choose by number or name. Wait for their choice. If they request revised previews, refresh the same comparison page.
 
 ### Step 5 — Build the full deck in the chosen template
 
@@ -85,7 +75,7 @@ Open the finished deck (`open` / `xdg-open` / `start`). Send the user a message 
 >
 > [One line about what you did and any caveats.]"
 
-This applies to **every artifact you produce** — preview files, intermediate iterations, final deck. Always open it, always send the path.
+For template selection, the comparison page is the only file to open and share. See Step 4.
 
 ---
 
@@ -226,7 +216,7 @@ Don't add animation to a template by default. When the user asks for motion ("ma
 - **Don't combine layouts from different templates.** Each template is a closed visual system. Mixing slide A from raw-grid with slide B from neo-grid-bold will look amateur. (This is *different* from §5: extending one template is fine; mashing two templates is not.)
 - **Don't strip "extra" decoration thinking it's noise.** Corner brackets, paper grain, SVG ornaments — they are part of the identity.
 - **Don't try to "modernize" old templates** — they're working as designed. If a template feels dated, pick a different template, don't edit the existing one.
-- **Don't forget to open the file in the browser.** Every preview, every iteration, every final deck. Use `open <path>` (`xdg-open` on Linux).
+- **Don't forget to open the file in the browser.** Open only the comparison page during selection, then each requested deck revision and the final deck. Use `open <path>` (`xdg-open` on Linux).
 - **Don't write your own notes panel, timer, menu or print CSS** — or your own quiz, chart, step-reveal, code highlighter or QR code. `deck-kit.js` already does it for every template; add attributes to the slides instead (§8, `widgets-reference.md`).
 - **Don't hand over a deck without running `scripts/check-deck.mjs`.** It catches leftover `[Topic]`-style placeholders and overflowing text you won't see in one screenshot.
 - **Don't put canvases or buttons in a deck without testing them in the browser.** Arrow keys, taps and print are handled by deck-kit only if the widget is registered with `DeckKit.widget` and drawn with `DeckKit.canvas`.
@@ -235,7 +225,7 @@ Don't add animation to a template by default. When the user asks for motion ("ma
 
 ## 7. Output contract
 
-After **every artifact** you produce — title-slide previews, intermediate iterations, the final deck — do both of these:
+For the comparison page (`previews/index.html`), each requested deck revision and the final deck, do both of these. Individual cover files and thumbnails are internal assets and must never be opened or sent automatically.
 
 1. **Open the file in the browser.** Use `open /absolute/path/to/file.html` (`xdg-open` on Linux). Don't just announce it; actually open it.
 2. **Send the user the absolute file path** in your message, on its own line, formatted as a path so it's clickable.
