@@ -47,7 +47,7 @@ const cards = covers.map(({ slug, name, file, png }, i) => {
   return `<a href="${slug}.html" target="_blank" rel="noopener"><img alt="" src="${slug}.html.png"><h3>0${i+1} · ${escape(name)}</h3></a>`;
 });
 const hint = lang === 'vi' ? 'Chọn một bìa để xem ở kích thước đầy đủ.' : 'Select a cover to see it at full size.';
-const fields = { title: escape(title), lang, hint, cards: cards.join('\n') };
+const fields = { icon: Buffer.from(read('../assets/icon.svg')).toString('base64'), title: escape(title), lang, hint, cards: cards.join('\n') };
 const html = read('./lib/preview.html').replace(/{{(\w+)}}/g, (_, key) => fields[key]);
 writeFileSync(output, html);
 console.log(output);

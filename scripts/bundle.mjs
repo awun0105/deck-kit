@@ -149,6 +149,7 @@ if (!flags['no-libs']) {
     /\$\$[\s\S]+?\$\$|\\\(|\\\[|\$(?=[^\s$])[^$<]*?[^\s\\]\$(?!\d)/.test(body.replace(/<(pre|code)\b[\s\S]*?<\/\1>/gi, ''));
   const usesQr = /\sdata-qr[\s=>]/.test(body);
   const add = [];
+  const notice = name => readFileSync(new URL('./lib/' + name + '.txt', import.meta.url), 'utf8');
   try {
     if (usesMath && !/data-dk-lib=["']katex/.test(html)) {
       const js = url(/https:\/\/cdn\.jsdelivr\.net\/npm\/katex@[\d.]+\/dist\/katex\.min\.js/);
@@ -163,13 +164,13 @@ if (!flags['no-libs']) {
         stats.fonts++;
       }
       const code = (await (await fetchBuf(js)).text()).replace(/<\/script/gi, '<\\/script');
-      add.push(`<style data-dk-lib="katex">\n${css}\n</style>`, `<script data-dk-lib="katex">\n${code}\n</script>`);
+      add.push(`<style data-dk-lib="katex">\n${css}\n</style>`, `<script data-dk-lib="katex">\n/*! ${notice('katex')} */\n${code}\n</script>`);
       stats.scripts++;
     }
     if (usesQr && !/data-dk-lib=["']qr/.test(html)) {
       const js = url(/https:\/\/cdn\.jsdelivr\.net\/npm\/qrcode-generator@[\d.]+\/qrcode\.js/);
       const code = (await (await fetchBuf(js)).text()).replace(/<\/script/gi, '<\\/script');
-      add.push(`<script data-dk-lib="qr">\n${code}\n</script>`);
+      add.push(`<script data-dk-lib="qr">\n/*! ${notice('qr')} */\n${code}\n</script>`);
       stats.scripts++;
     }
   } catch (e) {
