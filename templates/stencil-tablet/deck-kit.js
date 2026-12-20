@@ -151,6 +151,7 @@
   // Page-level rules: hide authored notes, print helpers, countdown look.
   const css = `
     aside.notes { display: none !important; }
+    ::selection { background: #245ad6; color: white; }
     .dk-print-img { display: none; }
     [data-countdown] { cursor: pointer; font-variant-numeric: tabular-nums; }
     [data-countdown].dk-done { opacity: .55; }
@@ -972,6 +973,73 @@
     if (ROLE === 'main') send(presenterWin, msg);
     else if (ROLE === 'mirror') send(window.parent, msg);
   }
+  // Selection endpoints can be text nodes (including inside inline markup).
+  // Use childNodes, not element-only paths, so repeated words stay distinct.
+  let lastSelection = null, remoteSelection = false;
+  function startLocalSelection(e) {
+    // Dragging inside a mirrored native range would drag the selected text.
+    if (remoteSelection && e.button === 0 && !e.shiftKey && slides[cur]?.contains(e.target)) {
+      getSelection()?.removeAllRanges();
+      remoteSelection = false;
+    }
+  }
+  function selectionPoint(slide, node, offset) {
+    const path = [];
+    while (node !== slide) {
+      path.unshift(Array.prototype.indexOf.call(node.parentNode.childNodes, node));
+      node = node.parentNode;
+    }
+    return { path, offset };
+  }
+  function readSelection() {
+    const sel = getSelection(), slide = slides[cur];
+    if (!slide || !sel || sel.isCollapsed || !sel.rangeCount) return null;
+    const r = sel.getRangeAt(0);
+    if (!slide.contains(r.commonAncestorContainer)) return null;
+    const blocked = 'aside.notes, [contenteditable], input, textarea, select';
+    for (const node of [r.startContainer, r.endContainer]) {
+      if ((node.parentElement?.closest(blocked)) || node.closest?.(blocked)) return null;
+    }
+    return {
+      start: selectionPoint(slide, r.startContainer, r.startOffset),
+      end: selectionPoint(slide, r.endContainer, r.endOffset)
+    };
+  }
+  function selectionChanged() {
+    if (ed.on || picking || cur < 0) return;
+    const range = readSelection();
+    // selectionchange is asynchronous, including after applying a remote range.
+    if (JSON.stringify(range) === JSON.stringify(lastSelection)) return;
+    lastSelection = range;
+    remoteSelection = false;
+    route({ dk: 'selection', slide: cur, range });
+  }
+  function applySelection(m) {
+    if (m.slide !== cur || ed.on || picking || !slides[cur]) return;
+    const sel = getSelection();
+    if (!sel) return;
+    if (!m.range) {
+      if (lastSelection && readSelection()) sel.removeAllRanges();
+      lastSelection = null;
+      remoteSelection = false;
+      return;
+    }
+    const r = document.createRange();
+    for (const key of ['start', 'end']) {
+      const point = m.range[key];
+      if (!Array.isArray(point?.path) || !Number.isInteger(point.offset) || point.offset < 0) return;
+      const node = point.path.reduce((n, i) => Number.isInteger(i) ? n?.childNodes[i] : null, slides[cur]);
+      if (!node || ![1, 3].includes(node.nodeType) ||
+          point.offset > (node.nodeType === 3 ? node.length : node.childNodes.length)) return;
+      if (key === 'start') r.setStart(node, point.offset);
+      else r.setEnd(node, point.offset);
+    }
+    if (r.collapsed) return;
+    sel.removeAllRanges();
+    sel.addRange(r);
+    lastSelection = readSelection();
+    remoteSelection = !!lastSelection;
+  }
   function onControl(e) {
     if (applyingRemote) return;
     const el = e.target;
@@ -1017,6 +1085,7 @@
   function sendSync() {
     if (ROLE !== 'main' || !presenterWin || presenterWin.closed) return;
     syncInk();
+    if (lastSelection) send(presenterWin, { dk: 'selection', slide: cur, range: lastSelection });
     send(presenterWin, { dk: 'laser-mode', on: laserOn });
     [cur, cur + 1].forEach((i) => { const st = slideState(i); if (st) send(presenterWin, st); });
   }
@@ -1316,6 +1385,7 @@
       // A reloaded audience window re-adopts the presenter that says hello.
       if (m.dk === 'hello' && (!presenterWin || presenterWin.closed)) presenterWin = e.source;
       if (e.source !== presenterWin) return;
+      if (m.dk === 'selection') { applySelection(m); return; }
       if (m.dk === 'ink') { applyInk(m); return; }
       if (m.dk === 'pointer') {
         if (m.outside) { remotePointer = false; hidePoint(); }
@@ -1345,7 +1415,7 @@
     } else if (ROLE === 'presenter') {
       const fromPreview = pv && (e.source === pv.fc.contentWindow || e.source === pv.fn.contentWindow);
       if (fromPreview) {
-        if (m.dk === 'pointer' || m.dk === 'nav' || m.dk === 'go') {
+        if (m.dk === 'selection' || m.dk === 'pointer' || m.dk === 'nav' || m.dk === 'go') {
           if (e.source === pv.fc.contentWindow) send(window.opener, m);
           return;
         }
@@ -1360,6 +1430,7 @@
         return;
       }
       if (e.source !== window.opener) return;
+      if (m.dk === 'selection') { send(pv.fc.contentWindow, m); return; }
       if (m.dk === 'laser-mode') {
         pv.fc.parentElement.classList.toggle('dk-pointing', !!m.on);
         send(pv.fc.contentWindow, m);
@@ -1406,6 +1477,7 @@
       }
     } else if (ROLE === 'mirror') {
       if (e.source !== window.parent) return;
+      if (m.dk === 'selection') { applySelection(m); return; }
       if (m.dk === 'laser-mode') document.documentElement.classList.toggle('dk-laser', !!m.on);
       if (m.dk === 'go') { pinned = m.index; goto(m.index, m.steps || 0); }
       if (m.dk === 'sync') applySync(m);
@@ -2248,6 +2320,7 @@
   // ── Navigation hook ──────────────────────────────────────────────────────
   function onChange(i, prev) {
     if (bounceStep(i, prev)) return;
+    if (lastSelection) applySelection({ slide: prev, range: null });
     if (prev >= 0 && slides[prev]) widgetsOn(slides[prev]).forEach((w) => call(w, 'leave'));
     if (prev >= 0 && prev !== i) stopMedia(slides[prev]);
     if (zoom.on || zoom.picking) unzoom(true);
@@ -3773,6 +3846,8 @@
     }
 
     enhance(document);
+    document.addEventListener('selectionchange', selectionChanged);
+    document.addEventListener('pointerdown', startLocalSelection, true);
     document.querySelectorAll('[data-countdown]').forEach(cd => {
       cdRender(cd);
       cd._dkActor = addActor('countdown', cd, () => cdState(cd), state => {

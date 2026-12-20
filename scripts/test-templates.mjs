@@ -603,6 +603,23 @@ if (!only || only === 'features') {
     ok('Z in the presenter zooms the audience screen, Z again zooms out', zm > 2 && !zo, `${zm} "${zo}"`);
     const currentFrame = await (await pv.evaluateHandle(() =>
       document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-cur iframe'))).asElement().contentFrame();
+    const selected = frame => frame.evaluate(() => getSelection().toString());
+    await page.evaluate(() => {
+      const t = document.querySelector('#zoom .tiny');
+      getSelection().setBaseAndExtent(t.parentNode.firstChild, 0, t.firstChild, 8);
+    });
+    await sleep(250);
+    const text = await selected(page);
+    ok('audience selection spans inline text in the current preview', text.startsWith('Small print') && await selected(currentFrame) === text);
+    await currentFrame.evaluate(() => {
+      const t = document.querySelector('#zoom .tiny').firstChild;
+      getSelection().setBaseAndExtent(t, 8, t, 4);
+    });
+    await sleep(250);
+    ok('backwards preview selection replaces audience selection', await selected(page) === 'gain');
+    await currentFrame.evaluate(() => getSelection().removeAllRanges());
+    await sleep(250);
+    ok('clearing the preview selection clears the audience selection', await selected(page) === '');
     await currentFrame.evaluate(() => {
       const button = document.createElement('button');
       button.id = 'prevBtn';
