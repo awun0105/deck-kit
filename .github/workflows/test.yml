@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   templates:
     runs-on: ubuntu-latest
@@ -34,3 +37,57 @@ jobs:
       - name: Deploy dry runs (nothing is published)
         run: |
           for to in vercel cloudflare github; do node scripts/deploy.mjs examples/deck-kit-demo/index.html --to=$to --dry-run; done
+
+  archive:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: '22.12.0' }
+          - { os: windows-latest, node: 24 }
+          - { os: macos-latest, node: 24 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run doctor
+      - run: npm run pack:release
+      - run: node tests/distribution.mjs
+      - run: node tests/presenter.mjs
+      - name: Check Edge
+        if: runner.os == 'Windows'
+        run: node tests/presenter.mjs
+        env:
+          CHROME_PATH: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: deck-kit-release
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [templates, archive]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: deck-kit-release
+          path: dist
+      - name: Verify version and prepare a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          (cd dist && sha256sum -c SHA256SUMS)
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft "${flags[@]}" --notes-file RELEASE.md dist/*

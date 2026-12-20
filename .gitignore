@@ -21,3 +21,5 @@ showcase.mp4
 node_modules/
 *.bundle.html
 *-export/
+
+/dist/

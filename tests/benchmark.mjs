@@ -13,13 +13,14 @@ const time = async fn => {
   return Math.round(performance.now()-start);
 };
 try {
-  for (const n of [50,100,200]) {
+  for (const n of (process.env.DECK_SIZE ? [Number(process.env.DECK_SIZE)] : [50,100,200])) {
     writeFileSync(file,'<!doctype html><html lang="vi"><head><title>Test</title><style>body{margin:0}.slide{width:100vw;height:100vh;font:36px sans-serif}</style></head><body>'+
       Array.from({length:n},(_,i)=>'<section class="slide"><h1>Thuyết trình '+i+'</h1><p>Đường tới tương lai</p></section>').join('')+
       '<script src="deck-kit.js"></script></body></html>');
     const row = {n};
     let p,pv;
-    row.open = await time(async()=>{ p = await openDeck(browser,file,{width:1280,height:720}); });
+    const context=await browser.createBrowserContext();
+    row.open = await time(async()=>{ p = await openDeck(context,file,{width:1280,height:720}); });
     row.presenter = await time(async()=>{
       const target = browser.waitForTarget(t=>t.url().includes('dk=presenter'));
       await p.keyboard.press('p');
@@ -55,7 +56,7 @@ try {
     row.overviewMiB=heap(await metrics());
     row.frames=pv.frames().length;
     if (row.frames <= 3 || row.frames >= n) throw Error('Unexpected overview frame count '+row.frames);
-    await pv.close(); await p.close();
+    await context.close();
     console.log(JSON.stringify(row));
     if (process.argv.includes('--interactive')) continue;
     for(const format of ['pdf','pptx']) {
