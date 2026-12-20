@@ -936,6 +936,7 @@
       if (e.detail === 2) { st.left = parseDur(cd.getAttribute('data-countdown')); st.running = false; }
       else if (st.left > 0) st.running = !st.running;
       cdRender(cd);
+      if (cd._dkActor) sendAct(cd._dkActor);
     }
     const rv = e.target.closest && e.target.closest('[data-reveal]');
     if (rv) {
@@ -1020,11 +1021,12 @@
     show('blankEl', !!blank);
   }
 
-  let laserOn = false;
+  // Default to a shared laser when presenting. An explicit L/Esc wins.
+  let laserOn = null;
   function setLaser(on) {
     laserOn = on === undefined ? !laserOn : on;
     document.documentElement.classList.toggle('dk-laser', laserOn);
-    if (!laserOn) show('laser', false);
+    if (!laserOn) { remotePointer = false; show('laser', false); }
     else flash(L.laserOn, 1800);
   }
   let remotePointer = false;
@@ -1242,14 +1244,17 @@
       if (m.dk === 'hello' && (!presenterWin || presenterWin.closed)) presenterWin = e.source;
       if (e.source !== presenterWin) return;
       if (m.dk === 'pointer') {
-        if (m.off || m.index !== cur) hideRemotePointer();
+        if (!laserOn || m.off || m.index !== cur) hideRemotePointer();
         else if (Number.isFinite(m.x) && Number.isFinite(m.y)) {
           remotePointer = true;
           pointAt(m.x * innerWidth, m.y * innerHeight);
         }
         return;
       }
-      if (m.dk === 'hello') { broadcast(); sendSync(); }
+      if (m.dk === 'hello') {
+        if (laserOn === null && !ed.on) setLaser(true);
+        broadcast(); sendSync();
+      }
       if (m.dk === 'want-sync') sendSync();
       if (m.dk === 'go') goto(m.index);
       if (m.dk === 'nav') advance(m.d);
@@ -1265,7 +1270,7 @@
     } else if (ROLE === 'presenter') {
       const fromPreview = pv && (e.source === pv.fc.contentWindow || e.source === pv.fn.contentWindow);
       if (fromPreview) {
-        if (m.dk === 'pointer') {
+        if (m.dk === 'pointer' || m.dk === 'nav' || m.dk === 'go') {
           if (e.source === pv.fc.contentWindow) send(window.opener, m);
           return;
         }
@@ -2079,7 +2084,17 @@
     if (k < 0 || k >= slides.length) return;
     ev.preventDefault();
     ev.stopPropagation();
-    goto(k);
+    if (ROLE === 'mirror') route({ dk: 'go', index: k });
+    else goto(k);
+  }
+
+  // Template arrows must drive the main deck, including its step counter.
+  function onMirrorClick(e) {
+    const arrow = e.target.closest?.('#prevBtn, #nextBtn');
+    if (!arrow) { onLinkClick(e); return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    route({ dk: 'nav', d: arrow.id === 'nextBtn' ? 1 : -1 });
   }
 
   // ── Video, audio and embedded players ────────────────────────────────────
@@ -3655,6 +3670,13 @@
     }
 
     enhance(document);
+    document.querySelectorAll('[data-countdown]').forEach(cd => {
+      cdRender(cd);
+      cd._dkActor = addActor('countdown', cd, () => cdState(cd), state => {
+        Object.assign(cdState(cd), state);
+        cdRender(cd);
+      });
+    });
     slides.forEach((s) => applySteps(s, 0));
 
     if (ROLE === 'mirror') {
@@ -3675,6 +3697,7 @@
       window.addEventListener('pointermove', (e) => {
         send(window.parent, { dk: 'pointer', index: cur, x: e.clientX / innerWidth, y: e.clientY / innerHeight });
       }, { capture: true, passive: true });
+      window.addEventListener('click', onMirrorClick, true);
       window.addEventListener('keydown', onMirrorKey, true);
       requestAnimationFrame(loop);
       return;
@@ -3687,7 +3710,6 @@
     window.addEventListener('click', onStepClick, true);
     window.addEventListener('pointerdown', (e) => { lastPress = { el: e.composedPath()[0], at: performance.now() }; }, true);
     window.addEventListener('wheel', onStepWheel, { capture: true, passive: false });
-    document.querySelectorAll('[data-countdown]').forEach(cdRender);
     document.addEventListener('click', onDocClick);
     document.addEventListener('click', onLinkClick, true);
     ['pointerdown', 'pointermove', 'click', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach((t) => window.addEventListener(t, onEditPointer, { capture: true, passive: false }));
@@ -3697,7 +3719,10 @@
     document.addEventListener('input', onControl, true);
     document.addEventListener('change', onControl, true);
     window.addEventListener('keydown', onKey, true);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true, capture: true });
+    document.documentElement.addEventListener('pointerleave', () => {
+      if (!remotePointer && laserOn) show('laser', false);
+    });
     window.addEventListener('resize', onResize);
     window.addEventListener('beforeprint', preparePrint);
     window.addEventListener('afterprint', cleanupPrint);

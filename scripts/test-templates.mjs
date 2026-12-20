@@ -562,6 +562,28 @@ if (!only || only === 'features') {
     await sleep(900);
     const zo = await page.evaluate((i) => DeckKit.slides[i].style.scale, zi);
     ok('Z in the presenter zooms the audience screen, Z again zooms out', zm > 2 && !zo, `${zm} "${zo}"`);
+    const currentFrame = await (await pv.evaluateHandle(() =>
+      document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-cur iframe'))).asElement().contentFrame();
+    await currentFrame.evaluate(() => {
+      const button = document.createElement('button');
+      button.id = 'prevBtn';
+      document.body.append(button);
+      button.click();
+      button.remove();
+    });
+    await sleep(800);
+    ok('preview arrow navigates the audience deck', await page.evaluate(i => DeckKit.index === i - 1, zi));
+    await page.bringToFront();
+    await page.mouse.move(235, 168);
+    const hasLaser = () => page.evaluate(() => {
+      const dot = document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-laser.dk-show');
+      return dot && dot.style.left === '235px' && dot.style.top === '168px';
+    });
+    ok('laser follows the main mouse after leaving presenter', await hasLaser());
+    await page.keyboard.press('l');
+    await page.mouse.move(240, 180);
+    ok('L disables the shared laser', await page.evaluate(() =>
+      !document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-laser.dk-show')));
     await pv.close();
   } else ok('presenter opens', false);
   await page.close();
