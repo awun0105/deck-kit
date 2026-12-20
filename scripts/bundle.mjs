@@ -207,7 +207,8 @@ html = html.replace(/(<(?:img|source|video|audio)\b[^>]*?\b(?:src|poster)=)(["']
 html = html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, css, b) => a + inlineCssUrls(css, baseDir) + b);
 html = html.replace(/style=(["'])([^"']*url\([^"']*)\1/gi, (m, q, css) => `style=${q}${inlineCssUrls(css, baseDir)}${q}`);
 
-const markup = html;
+// Include external script opening tags in the offline report, excluding JS literals.
+const markup = html + scripts.map(code => code.slice(0, code.indexOf('>') + 1)).join('');
 html = html.replace(/\0script(\d+)\0/g, (_, i) => scripts[i]);
 writeFileSync(outPath, html);
 const kb = (Buffer.byteLength(html) / 1024).toFixed(0);

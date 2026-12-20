@@ -8,6 +8,31 @@ permissions:
   contents: read
 
 jobs:
+  regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [0, 1, 2, 3, 4, 5, features, tools, demo]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Ensure pdfinfo is available
+        run: command -v pdfinfo || (sudo apt-get update -q && sudo apt-get install -yq poppler-utils)
+      - name: Test template shard or feature suite
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          if [[ "$SUITE" =~ ^[0-9]+$ ]]; then
+            SUITE=$(ls -1 templates | awk -v n="$SUITE" '(NR-1)%6==n' | paste -sd, -)
+          fi
+          test -n "$SUITE"
+          node scripts/test-templates.mjs "$SUITE"
+
   templates:
     runs-on: ubuntu-latest
     steps:
@@ -16,13 +41,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install pdfinfo (page counts)
-        run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils
-      - run: npm ci
-      # Runtime copies match runtime/, then every template + the demo in headless Chrome.
-      - run: npm test
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
+      - run: npm ci --ignore-scripts
+      - run: node scripts/sync-runtime.mjs --check
+      - run: node tests/privacy.mjs
+      - run: node tests/preview.mjs
+      - run: node tests/offline.mjs
       - name: Lint the example decks
         run: |
           node scripts/check-deck.mjs examples/deck-kit-demo/index.html
@@ -72,7 +95,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [templates, archive]
+    needs: [templates, archive, regression]
     runs-on: ubuntu-latest
     permissions:
       contents: write

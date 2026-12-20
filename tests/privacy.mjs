@@ -13,9 +13,10 @@ assert.throws(()=>stripNotes('<aside class=notes>secret'));
 const dir = mkdtempSync(join(tmpdir(),'dk-private-'));
 try {
   const file = join(dir,'index.html');
-  writeFileSync(file,input);
+  writeFileSync(file,input.replace('</body>', '<script src="https://example.org/widget.js"></script></body>'));
   const log = execFileSync(process.execPath,['scripts/bundle.mjs',file],{encoding:'utf8'});
   assert.doesNotMatch(log,/before.jpg/);
+  assert.ok(log.includes('https://example.org/widget.js'));
   assert.ok(readFileSync(join(dir,'index.bundle.html'),'utf8').includes(script));
 } finally { rmSync(dir,{recursive:true,force:true}); }
 console.log('Notes and script preservation checks passed.');

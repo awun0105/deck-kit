@@ -368,7 +368,7 @@ Without it deck-kit falls back to guessing the current slide from `.active` / `.
 
 ## 9. Tools (`scripts/`)
 
-Run `npm install` once in the repo root (installs `puppeteer-core`; it uses the Chrome already on the machine, or `CHROME_PATH`).
+Use Node.js 22.12+ and Chrome or CHROME_PATH. Run `npm run doctor` from the skill root. For a fresh checkout without dependencies, run `npm ci --include=dev --ignore-scripts` first. Installed archives already have dependencies after the installer completes. Create decks outside the skill directory.
 
 | Command | What it does |
 |---|---|

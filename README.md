@@ -15,7 +15,24 @@
 
 </div>
 
-https://github.com/user-attachments/assets/8f2b865c-e0fa-4fd2-a6bd-7b78446f8669
+## Dùng thử bản ứng viên phát hành
+
+Tải ZIP đầy đủ từ [Releases](https://github.com/awun0105/deck-kit/releases) khi có bản phát hành, hoặc lấy nhánh release/2.1.0. Giải nén và mở terminal trong thư mục deck-kit. Các lệnh dưới đây cần Node.js 22.12 trở lên và Chrome. Để xem mẫu ngay, mở template.html trong một thư mục con của templates/.
+
+```sh
+npm ci --include=dev --ignore-scripts
+npm run doctor
+node scripts/cli.mjs new playful ./talk --lang=vi
+node scripts/cli.mjs serve ./talk
+```
+
+Mở URL mà terminal in ra, nhấn **P**, sửa ghi chú rồi nhấn **Ctrl/Cmd+S**. Dừng máy chủ bằng Ctrl+C. Nếu muốn gọi lệnh `deck-kit` ở mọi thư mục, chạy thêm `npm link`.
+
+Để cài skill, chạy `node scripts/install.mjs --agent=codex`. Thay codex bằng claude hoặc gemini nếu cần. Khởi động lại agent. Khi nâng cấp, chạy trình cài từ ZIP mới với `--action=update`. Dùng `--action=rollback` để quay lại phiên bản trước hoặc `--action=uninstall` để chuyển bản cài vào deck-kit-backups trong thư mục của agent. Trình cài giữ nguyên thư mục và liên kết do bạn tự tạo. Hãy lưu bài thuyết trình bên ngoài thư mục cài đặt.
+
+[Video 20 giây](assets/walkthrough.mp4) · [Chọn bìa](assets/choose.jpg) · [Trang P](assets/presenter.jpg) · [Phạm vi kiểm thử](QA.md) · [Quyền riêng tư](SECURITY.md)
+
+[![Deck Kit demo](assets/demo.gif)](assets/walkthrough.mp4)
 
 ---
 
@@ -414,7 +431,7 @@ deck-kit giúp làm bài thuyết trình bằng HTML cùng coding agent như Cla
 
 ## Hướng dẫn bắt đầu
 
-Cần Node.js 18 trở lên và Google Chrome (Chrome dùng để kiểm tra và xuất file; chỉ trình chiếu thì trình duyệt nào cũng được).
+Cần Node.js 22.12 trở lên và Google Chrome (Chrome dùng để kiểm tra và xuất file; nên chạy thử trên trình duyệt sẽ dùng khi trình chiếu).
 
 ### 1. Cài đặt
 
@@ -429,7 +446,7 @@ Với agent khác, tải mã nguồn về rồi mở agent trong thư mục `dec
 
 ```bash
 git clone https://github.com/awun0105/deck-kit.git
-cd deck-kit && npm install
+cd deck-kit && npm ci --include=dev --ignore-scripts
 ```
 
 Mở `examples/deck-kit-demo/index.html` để xem thử deck-kit làm được gì.
@@ -500,7 +517,17 @@ Nếu mở HTML bằng cách nhấp đúp, Chrome/Edge có thể yêu cầu ch�
 
 Các lệnh và tùy chọn khác được mô tả trong [AGENTS.md](AGENTS.md), mục 8 và 9.
 
+
+## Xử lý sự cố
+
+- Nếu không tìm thấy Chrome, đặt CHROME_PATH tới tệp thực thi và chạy lại npm run doctor. Cho phép cửa sổ bật lên để mở P.
+- Khi có xung đột, sao chép phần đang sửa trước khi tải lại. Mở URL do lệnh serve in ra để lưu thẳng vào tệp. Khi mở qua file://, trình duyệt có thể yêu cầu chọn tệp.
+- Để dùng ngoại tuyến, chạy `node scripts/cli.mjs bundle ./talk`, tắt mạng rồi mở thử index.bundle.html. Kiểm tra cảnh báo về phông chữ và nội dung nhúng. Bản bundle giữ ghi chú.
+- Chạy thử `node scripts/cli.mjs deploy ./talk --to=github --dry-run` và kiểm tra HTML trước khi đăng. Giữ kín URL chỉnh sửa.
+
 ## Đóng góp
+
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 Báo lỗi và góp ý qua [GitHub Issues](https://github.com/awun0105/deck-kit/issues). Khi gửi pull request, chỉ sửa runtime trong `runtime/`, chạy `npm run sync` rồi `npm test`.
 

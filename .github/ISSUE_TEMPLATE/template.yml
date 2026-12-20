@@ -1,0 +1,13 @@
+name: Template proposal
+description: Suggest a new presentation style
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Audience, visual direction and example slide layouts
+    validations:
+      required: true
+  - type: textarea
+    id: rights
+    attributes:
+      label: Asset sources and redistribution permissions

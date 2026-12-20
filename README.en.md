@@ -15,7 +15,24 @@
 
 </div>
 
-https://github.com/user-attachments/assets/8f2b865c-e0fa-4fd2-a6bd-7b78446f8669
+## Try the release candidate
+
+Download the full ZIP from [Releases](https://github.com/awun0105/deck-kit/releases) when available, or clone the release/2.1.0 branch. Extract the folder and open a terminal there. Use Node.js 22.12+ and Chrome. To browse without installing tools, open a template.html in templates/.
+
+```sh
+npm ci --include=dev --ignore-scripts
+npm run doctor
+node scripts/cli.mjs new playful ./talk --lang=vi
+node scripts/cli.mjs serve ./talk
+```
+
+Open the printed URL and press **P**. Use **Ctrl/Cmd+S** to save notes. Stop the local editor with Ctrl+C. Run `npm link` only if you want the global `deck-kit` command.
+
+To install the skill, run `node scripts/install.mjs --agent=codex`. Replace codex with claude or gemini as needed. Restart the agent. For updates, run the installer from a new archive with `--action=update`. Use `--action=rollback` to restore the previous version or `--action=uninstall` to move the installation to the agent’s deck-kit-backups directory. Existing unmanaged folders and links are preserved. Keep decks outside the installation.
+
+[20-second demo](assets/walkthrough.mp4) · [Cover chooser](assets/choose.jpg) · [Presenter](assets/presenter.jpg) · [Support matrix](QA.md) · [Privacy](SECURITY.md)
+
+[![Deck Kit demo](assets/demo.gif)](assets/walkthrough.mp4)
 
 ---
 
@@ -414,7 +431,7 @@ All 34 templates, three slides each (cover · mid-deck · later). Click a name t
 
 ## Getting Started
 
-You need Node.js 18+ and Google Chrome (Chrome is used to check and export decks; any browser can present).
+You need Node.js 22.12+ and Google Chrome (Chrome is used to check and export decks; rehearse in the target browser).
 
 ### 1. Install
 
@@ -429,7 +446,7 @@ With other agents, clone the repository and start the agent inside the `deck-kit
 
 ```bash
 git clone https://github.com/awun0105/deck-kit.git
-cd deck-kit && npm install
+cd deck-kit && npm ci --include=dev --ignore-scripts
 ```
 
 Open `examples/deck-kit-demo/index.html` to see what deck-kit can do.
@@ -498,7 +515,17 @@ Opening HTML directly still works. Chrome/Edge can remember the chosen file but 
 
 Every other command and option is described in [AGENTS.md](AGENTS.md), sections 8 and 9.
 
+
+## Troubleshooting
+
+- If Chrome is missing, set CHROME_PATH to its executable and rerun npm run doctor. Allow popups for P.
+- If saving reports a conflict, copy pending text before reloading. Open the printed URL for direct writes. With file URLs, the browser can ask you to choose the file.
+- For offline use run `node scripts/cli.mjs bundle ./talk` and rehearse index.bundle.html with networking disabled. Review font warnings and remote embeds. A bundle retains speaker notes.
+- Try `node scripts/cli.mjs deploy ./talk --to=github --dry-run` before publishing. Inspect the staged HTML. Do not share the editor URL.
+
 ## Contributing
+
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 Report bugs and ideas in [GitHub Issues](https://github.com/awun0105/deck-kit/issues). For pull requests, edit the runtime only in `runtime/`, then run `npm run sync` and `npm test`.
 
