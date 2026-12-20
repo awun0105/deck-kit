@@ -448,6 +448,12 @@ node scripts/md-to-deck.mjs outline.md --theme=vellum  # from Markdown
 node scripts/pptx-to-deck.mjs talk.pptx --theme=vellum # from PowerPoint
 ```
 
+To rebuild the comparison page, save three personalized covers as `<slug>.html` in a dedicated `previews/` folder. Use their slugs in display order. Omit `--open` if the page is already open.
+
+```bash
+node scripts/preview.mjs ./previews daisy-days pin-and-paper playful --title="Deck Kit basics" --lang=en --open
+```
+
 ### 3. Present
 
 Open the deck's `index.html` in a browser. The keys you'll use most:

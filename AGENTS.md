@@ -45,16 +45,21 @@ For each of the 3 candidates:
 1. Read the template's `template.html` to learn its visual system.
 2. Take the **first slide only** (the cover / title slide of that template).
 3. Replace the placeholder content with **the user's actual deck topic / title / subtitle / author / date** — i.e., make this preview real, not generic.
-4. Save the preview as a standalone HTML file in a temp folder, e.g. `previews/01-<slug>.html`. Keep all sibling assets (`styles.css`, `deck-stage.js`, etc.) the template needs so the preview opens correctly.
+4. Save the preview as a standalone HTML file in the deck’s dedicated preview folder as `previews/<slug>.html` (use the exact slug from index.json). Keep all sibling assets (`styles.css`, `deck-stage.js`, etc.) the template needs so the preview opens correctly.
 
 These three preview files should be self-contained — opening any of them shows that template's title slide, populated with the user's real content.
 
 ### Step 4 — Open one comparison page and wait for a choice
 
-1. Render each finished cover to a thumbnail in a headless browser. Wait for fonts and entrance animations. Use the personalized covers, not the stock screenshots.
-2. Create `previews/index.html` with all three thumbnails side by side, stacked on narrow screens. Label each with its number and template name. Link each thumbnail to its full-size HTML using a relative path. A full-size view opens only when the user clicks its thumbnail.
-3. Verify all three images and links work locally. **Automatically open only `previews/index.html`**, once, using the platform command in §7. Never launch the three covers separately, including on retries.
-4. Send the single absolute path to the comparison page and ask the user to choose by number or name. Wait for their choice. If they request revised previews, refresh the same comparison page.
+Use the built-in comparison template. Run this once from the Deck Kit root, substituting the actual directory, three chosen slugs in display order, deck title and language (vi or en):
+
+```bash
+node scripts/preview.mjs /path/to/previews daisy-days pin-and-paper playful --title="Làm quen với Deck Kit" --lang=vi --open
+```
+
+The script renders each personalized cover in headless Chrome and opens only `previews/index.html`. Do not hand-write a gallery, open individual covers, or open the page a second time. Full-size covers open only on user clicks. For revisions, rerun without `--open` and refresh the existing page. If launching fails, open only the printed comparison path using §7.
+
+Verify all three thumbnails and links. Share just the absolute comparison path and ask the user to choose by number or name. Wait for their choice.
 
 ### Step 5 — Build the full deck in the chosen template
 
@@ -227,7 +232,7 @@ Don't add animation to a template by default. When the user asks for motion ("ma
 
 For the comparison page (`previews/index.html`), each requested deck revision and the final deck, do both of these. Individual cover files and thumbnails are internal assets and must never be opened or sent automatically.
 
-1. **Open the file in the browser.** Use `open /absolute/path/to/file.html` (`xdg-open` on Linux). Don't just announce it; actually open it.
+1. **Open the file in the browser once.** Step 4 already does this with `--open`. Use `open /absolute/path/to/file.html` (`xdg-open` on Linux). Don't just announce it; actually open it.
 2. **Send the user the absolute file path** in your message, on its own line, formatted as a path so it's clickable.
 
 For the final deck, also include:

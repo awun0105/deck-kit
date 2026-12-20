@@ -448,6 +448,12 @@ node scripts/md-to-deck.mjs dan-y.md --theme=vellum   # từ Markdown
 node scripts/pptx-to-deck.mjs bai.pptx --theme=vellum # từ PowerPoint
 ```
 
+Để tạo lại trang so sánh, lưu ba bìa đã chỉnh nội dung dưới tên `<slug>.html` trong thư mục riêng `previews/`, rồi chạy lệnh sau với ba tên mẫu tương ứng. Bỏ `--open` nếu trang đã mở.
+
+```bash
+node scripts/preview.mjs ./previews daisy-days pin-and-paper playful --title="Làm quen với Deck Kit" --lang=vi --open
+```
+
 ### 3. Trình chiếu
 
 Mở `index.html` của deck bằng trình duyệt. Các phím hay dùng:
