@@ -373,7 +373,7 @@
     .dk-pv button:disabled {opacity:.4;cursor:default}
     .dk-pv button[aria-pressed=true],.dk-pv button[aria-current=true] {background:#1e4a81;border-color:#7dd3fc;color:#fff}
     .dk-pv [hidden] {display:none!important}
-    .dk-pv .dk-main {min-width:0}
+    .dk-pv .dk-main {min-width:0;overflow:hidden}
     .dk-pv.dk-expanded {grid-template-columns: minmax(0,1fr) minmax(280px,65%)}
     .dk-expanded .dk-side>div:first-child {display:none}
     .dk-pens {grid-column:1/-1;justify-content:center}
@@ -1491,7 +1491,10 @@
         options.hidden = !options.hidden;
       }
       if (a === 'larger' || a === 'smaller') { prefs.size += a === 'larger' ? 2 : -2; applyPrefs(); }
-      if (a === 'expand') button.setAttribute('aria-pressed', String(box.classList.toggle('dk-expanded')));
+      if (a === 'expand') {
+        button.setAttribute('aria-pressed', String(box.classList.toggle('dk-expanded')));
+        pv.fit(pv.width, pv.height);
+      }
       if (a === 'scroll') {
         if (notesBox.scrollHeight <= notesBox.clientHeight) {
           flash(tr('Đã hiển thị hết ghi chú', 'All notes are visible'), 1500);

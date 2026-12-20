@@ -9,8 +9,8 @@ import { launch, fileUrl } from '../scripts/lib/browser.mjs';
 import { pkg } from '../scripts/lib/distribution.mjs';
 
 const home = mkdtempSync(join(tmpdir(),'Deck Kit smoke '));
-const env = {...process.env,HOME:home,USERPROFILE:home};
-const run = (cwd, ...args) => execFileSync(process.execPath,args,{cwd,env,encoding:'utf8',stdio:'pipe',timeout:120000});
+const sandbox = {...process.env,HOME:home,USERPROFILE:home};
+const run = (cwd, ...args) => execFileSync(process.execPath,args,{cwd,env:args[0]==='scripts/install.mjs'?sandbox:process.env,encoding:'utf8',stdio:'pipe',timeout:120000});
 try {
   for (const line of readFileSync('dist/SHA256SUMS','utf8').trim().split('\n')) {
     const [hash,name]=line.split('  ');
