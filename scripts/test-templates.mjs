@@ -520,6 +520,22 @@ if (!only || only === 'features') {
   if (pv) {
     await pv.waitForFunction(() => window.DeckKit && document.querySelector('#deck-kit'), { timeout: 10000 });
     await sleep(1500);
+    await pv.bringToFront();
+    const pointer = await pv.evaluate(() => {
+      const r = document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-cur iframe').getBoundingClientRect();
+      return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.6 };
+    });
+    await pv.mouse.move(pointer.x, pointer.y);
+    await sleep(250);
+    ok('current preview mirrors pointer at audience scale', await page.evaluate(() => {
+      const dot = document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-laser.dk-show');
+      return !!dot && Math.abs(parseFloat(dot.style.left) / innerWidth - 0.3) < 0.01 &&
+        Math.abs(parseFloat(dot.style.top) / innerHeight - 0.6) < 0.01;
+    }));
+    await pv.mouse.move(5, 5);
+    await sleep(250);
+    ok('leaving the current preview hides pointer', await page.evaluate(() =>
+      !document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-laser.dk-show')));
     await pv.keyboard.press('ArrowRight');
     await sleep(600);
     const a = await page.evaluate(() => ({ i: DeckKit.index, n: DeckKit.steps.n }));

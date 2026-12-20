@@ -1027,10 +1027,18 @@
     if (!laserOn) show('laser', false);
     else flash(L.laserOn, 1800);
   }
+  let remotePointer = false;
+  function hideRemotePointer() {
+    if (remotePointer) show('laser', false);
+    remotePointer = false;
+  }
   function onPointerMove(e) {
-    if (!laserOn) return;
-    ui.laser.style.left = e.clientX + 'px';
-    ui.laser.style.top = e.clientY + 'px';
+    hideRemotePointer();
+    if (laserOn) pointAt(e.clientX, e.clientY);
+  }
+  function pointAt(x, y) {
+    ui.laser.style.left = x + 'px';
+    ui.laser.style.top = y + 'px';
     show('laser', true);
   }
 
@@ -1157,6 +1165,10 @@
     };
     pv.clock.addEventListener('click', () => timerCmd('pause'));
     setupPvZoom();
+    const clearPointer = () => send(window.opener, { dk: 'pointer', off: true });
+    fc.addEventListener('pointerleave', clearPointer);
+    window.addEventListener('blur', clearPointer);
+    window.addEventListener('pagehide', clearPointer);
     if (pv.editBtn) {
       pv.editBtn.addEventListener('click', () => setEditing(!editing));
       box.querySelector('[data-n="save"]').addEventListener('click', saveNotesToFile);
@@ -1229,6 +1241,14 @@
       // A reloaded audience window re-adopts the presenter that says hello.
       if (m.dk === 'hello' && (!presenterWin || presenterWin.closed)) presenterWin = e.source;
       if (e.source !== presenterWin) return;
+      if (m.dk === 'pointer') {
+        if (m.off || m.index !== cur) hideRemotePointer();
+        else if (Number.isFinite(m.x) && Number.isFinite(m.y)) {
+          remotePointer = true;
+          pointAt(m.x * innerWidth, m.y * innerHeight);
+        }
+        return;
+      }
       if (m.dk === 'hello') { broadcast(); sendSync(); }
       if (m.dk === 'want-sync') sendSync();
       if (m.dk === 'go') goto(m.index);
@@ -1245,6 +1265,10 @@
     } else if (ROLE === 'presenter') {
       const fromPreview = pv && (e.source === pv.fc.contentWindow || e.source === pv.fn.contentWindow);
       if (fromPreview) {
+        if (m.dk === 'pointer') {
+          if (e.source === pv.fc.contentWindow) send(window.opener, m);
+          return;
+        }
         // Interaction inside a preview: forward to the audience screen.
         if (m.dk === 'zoom') { pvZoom.on = !m.off; send(window.opener, m); return; }
         if (m.dk === 'control' || m.dk === 'reveal' || m.dk === 'act') {
@@ -2116,6 +2140,7 @@
     // Arrived without deck-kit (the template's own click / swipe): forward
     // shows no steps yet, backward shows them all.
     if (stepState.slide !== i) setSteps(i, prev >= 0 && i < prev ? Infinity : 0);
+    hideRemotePointer();
     cur = i;
     const s = slides[i];
     widgetsOn(s).forEach((w) => { call(w, 'enter'); call(w, 'draw'); });
@@ -3646,6 +3671,10 @@
       document.addEventListener('input', onControl, true);
       document.addEventListener('change', onControl, true);
       document.addEventListener('click', onDocClick);
+      // The preview is scaled by CSS. Send viewport fractions, not screen pixels.
+      window.addEventListener('pointermove', (e) => {
+        send(window.parent, { dk: 'pointer', index: cur, x: e.clientX / innerWidth, y: e.clientY / innerHeight });
+      }, { capture: true, passive: true });
       window.addEventListener('keydown', onMirrorKey, true);
       requestAnimationFrame(loop);
       return;
