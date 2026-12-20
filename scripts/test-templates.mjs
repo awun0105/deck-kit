@@ -523,15 +523,54 @@ if (!only || only === 'features') {
     await pv.bringToFront();
     const pointer = await pv.evaluate(() => {
       const r = document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-cur iframe').getBoundingClientRect();
-      return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.6 };
+      return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.6, w: r.width };
     });
     await pv.mouse.move(pointer.x, pointer.y);
     await sleep(250);
-    ok('current preview mirrors pointer at audience scale', await page.evaluate(() => {
-      const dot = document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-laser.dk-show');
-      return !!dot && Math.abs(parseFloat(dot.style.left) / innerWidth - 0.3) < 0.01 &&
-        Math.abs(parseFloat(dot.style.top) / innerHeight - 0.6) < 0.01;
-    }));
+    const laserAt = (win, x, y) => win.evaluate(([x, y]) => {
+      const root = document.querySelector('#deck-kit').shadowRoot;
+      const dot = root.querySelector('.dk-laser.dk-show')?.getBoundingClientRect();
+      const frame = root.querySelector('.dk-cur iframe')?.getBoundingClientRect() ||
+        { x: 0, y: 0, width: innerWidth, height: innerHeight };
+      return !!dot && dot.width > 0 && Math.abs((dot.x + dot.width / 2 - frame.x) / frame.width - x) < 0.01 &&
+        Math.abs((dot.y + dot.height / 2 - frame.y) / frame.height - y) < 0.01;
+    }, [x, y]);
+    ok('laser visible at the same point on both screens', await laserAt(page, .3, .6) && await laserAt(pv, .3, .6));
+    const inkAt = win => win.evaluate(() => {
+      const c = document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-ink');
+      return c.getContext('2d').getImageData(c.width * .35, c.height * .6, 1, 1).data[3] > 0;
+    });
+    await pv.keyboard.press('d');
+    await sleep(300);
+    await pv.mouse.down();
+    await pv.mouse.move(pointer.x + pointer.w * .15, pointer.y, { steps: 8 });
+    await sleep(250);
+    ok('presenter draws live on both screens', await inkAt(page) && await inkAt(pv));
+    ok('laser follows the pen in both windows', await laserAt(page, .45, .6) && await laserAt(pv, .45, .6));
+    await pv.mouse.up();
+    await pv.keyboard.press('Backspace');
+    await sleep(250);
+    ok('undo removes the stroke on both screens', !await inkAt(page) && !await inkAt(pv));
+    await page.bringToFront();
+    await page.mouse.move(480, 540);
+    await page.mouse.down();
+    await page.mouse.move(720, 540, { steps: 8 });
+    await sleep(250);
+    ok('main slide draws live in the presenter', await inkAt(page) && await inkAt(pv));
+    await page.mouse.up();
+    await page.keyboard.press('c');
+    await sleep(250);
+    ok('clearing the main slide clears the presenter', !await inkAt(page) && !await inkAt(pv));
+    await pv.bringToFront();
+    await pv.keyboard.press('Escape');
+    await sleep(250);
+    await pv.mouse.move(5, 5);
+    await sleep(200);
+    ok('switching directly to presenter notes clears the audience pointer', await page.evaluate(() =>
+      !document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-laser.dk-show')));
+    await pv.mouse.move(pointer.x, pointer.y);
+    await sleep(200);
+    ok('pointer returns to the presenter after drawing', await laserAt(page, .3, .6) && await laserAt(pv, .3, .6));
     await pv.mouse.move(5, 5);
     await sleep(250);
     ok('leaving the current preview hides pointer', await page.evaluate(() =>
@@ -575,11 +614,9 @@ if (!only || only === 'features') {
     ok('preview arrow navigates the audience deck', await page.evaluate(i => DeckKit.index === i - 1, zi));
     await page.bringToFront();
     await page.mouse.move(235, 168);
-    const hasLaser = () => page.evaluate(() => {
-      const dot = document.querySelector('#deck-kit').shadowRoot.querySelector('.dk-laser.dk-show');
-      return dot && dot.style.left === '235px' && dot.style.top === '168px';
-    });
-    ok('laser follows the main mouse after leaving presenter', await hasLaser());
+    await sleep(250);
+    ok('laser follows the main mouse after leaving presenter',
+      await laserAt(page, 235 / 1600, 168 / 900) && await laserAt(pv, 235 / 1600, 168 / 900));
     await page.keyboard.press('l');
     await page.mouse.move(240, 180);
     ok('L disables the shared laser', await page.evaluate(() =>

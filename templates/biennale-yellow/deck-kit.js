@@ -292,10 +292,15 @@
     .dk-blank { position: fixed; inset: 0; z-index: 2147483150; display: none; cursor: none; }
     .dk-blank.dk-show { display: block; }
     .dk-ink { position: fixed; inset: 0; z-index: 2147483140; pointer-events: none; width: 100vw; height: 100vh; }
-    .dk-ink.dk-drawing { pointer-events: auto; cursor: crosshair; }
+    .dk-pv .dk-cur .dk-ink { position: absolute; width: 100%; height: 100%; z-index: 1; }
+    .dk-pv .dk-pvzl.dk-show { z-index: 2; }
+    .dk-pv .dk-bar button[aria-pressed="true"] { background: #be123c; }
+    .dk-ink.dk-drawing { touch-action: none; pointer-events: auto; cursor: crosshair; }
     .dk-laser { position: fixed; z-index: 2147483160; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
       background: radial-gradient(circle, #fff 0 18%, #ff2a2a 30% 55%, rgba(255,42,42,0) 72%); pointer-events: none; display: none;
       box-shadow: 0 0 14px 6px rgba(255,42,42,.45); }
+    .dk-pv .dk-cur .dk-laser { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+    .dk-pv .dk-cur.dk-pointing .dk-ink { cursor: none; }
     .dk-laser.dk-show { display: block; }
     .dk-zl { position: fixed; inset: 0; z-index: 2147483130; display: none; cursor: zoom-in; touch-action: none; }
     .dk-zl.dk-show { display: block; }
@@ -1011,6 +1016,8 @@
   /** Main window: send the current and next slide's control state to the presenter. */
   function sendSync() {
     if (ROLE !== 'main' || !presenterWin || presenterWin.closed) return;
+    syncInk();
+    send(presenterWin, { dk: 'laser-mode', on: laserOn });
     [cur, cur + 1].forEach((i) => { const st = slideState(i); if (st) send(presenterWin, st); });
   }
 
@@ -1026,31 +1033,46 @@
   function setLaser(on) {
     laserOn = on === undefined ? !laserOn : on;
     document.documentElement.classList.toggle('dk-laser', laserOn);
-    if (!laserOn) { remotePointer = false; show('laser', false); }
+    send(presenterWin, { dk: 'laser-mode', on: laserOn });
+    if (!laserOn) { remotePointer = false; hidePoint(); }
     else flash(L.laserOn, 1800);
   }
   let remotePointer = false;
   function hideRemotePointer() {
-    if (remotePointer) show('laser', false);
+    if (remotePointer) hidePoint();
     remotePointer = false;
   }
   function onPointerMove(e) {
-    hideRemotePointer();
-    if (laserOn) pointAt(e.clientX, e.clientY);
+    remotePointer = false;
+    if (laserOn) pointAt(e.clientX / innerWidth, e.clientY / innerHeight);
   }
   function pointAt(x, y) {
-    ui.laser.style.left = x + 'px';
-    ui.laser.style.top = y + 'px';
+    ui.laser.style.left = (100 * x) + '%';
+    ui.laser.style.top = (100 * y) + '%';
     show('laser', true);
+    if (ROLE === 'main') send(presenterWin, { dk: 'pointer', x, y, index: cur });
+  }
+  function hidePoint() {
+    show('laser', false);
+    if (ROLE === 'main') send(presenterWin, { dk: 'pointer', off: true });
   }
 
   // Strokes are stored per slide in viewport fractions so they survive resizes.
   const ink = { on: false, strokes: {}, live: null };
   function setDraw(on) {
+    ink.live = null;
     ink.on = on === undefined ? !ink.on : on;
     ui.ink.classList.toggle('dk-drawing', ink.on);
     if (ink.on) flash(L.drawOn, 2200);
     drawInk();
+    syncInk();
+  }
+  // The audience owns the history. Send snapshots only on mode/slide changes
+  // and undo/clear. During a drag, relay one normalized point at a time.
+  function syncInk() {
+    if (ROLE === 'main' && presenterWin && !presenterWin.closed) {
+      send(presenterWin, { dk: 'ink-state', slide: cur, on: ink.on, strokes: ink.strokes[cur] || [], live: ink.live });
+    }
   }
   function drawInk() {
     const { ctx, w, h } = fitCanvas(ui.ink);
@@ -1058,37 +1080,58 @@
     const list = (ink.strokes[cur] || []).concat(ink.live ? [ink.live] : []);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     list.forEach((s) => {
-      ctx.strokeStyle = s.color; ctx.lineWidth = s.width;
+      ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(1.5, w / 320);
       ctx.beginPath();
       s.pts.forEach(([x, y], k) => (k ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
       if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] * w + 0.1, s.pts[0][1] * h);
       ctx.stroke();
     });
   }
-  function setupInk() {
-    const c = ui.ink;
-    const pt = (e) => [e.clientX / innerWidth, e.clientY / innerHeight];
-    c.addEventListener('pointerdown', (e) => {
-      if (!ink.on) return;
-      c.setPointerCapture(e.pointerId);
-      ink.live = { color: '#ff2a55', width: Math.max(3, innerWidth / 320), pts: [pt(e)] };
-      drawInk();
-    });
-    c.addEventListener('pointermove', (e) => { if (ink.live) { ink.live.pts.push(pt(e)); drawInk(); } });
-    const end = () => {
-      if (!ink.live) return;
+  function applyInk(m) {
+    if (!ink.on || m.slide !== cur) return;
+    if (m.phase === 'start') ink.live = { color: '#ff2a55', pts: [m.pt] };
+    else if (!ink.live) return;
+    else if (m.phase === 'move') ink.live.pts.push(m.pt);
+    else if (m.phase === 'end') {
       (ink.strokes[cur] = ink.strokes[cur] || []).push(ink.live);
       ink.live = null;
-      drawInk();
+    }
+    drawInk();
+    if (ROLE === 'main') send(presenterWin, m);
+  }
+  function setupInk() {
+    const c = ui.ink;
+    let pointer = null;
+    function sample(phase, e) {
+      const r = c.getBoundingClientRect();
+      const pt = e && [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+      const m = { dk: 'ink', slide: cur, phase, pt };
+      if (ROLE === 'presenter') send(window.opener, m);
+      else applyInk(m);
+    }
+    c.addEventListener('pointerdown', e => {
+      if (!ink.on || !e.isPrimary || e.button !== 0) return;
+      e.preventDefault();
+      pointer = e.pointerId;
+      c.setPointerCapture(pointer);
+      sample('start', e);
+    });
+    c.addEventListener('pointermove', e => {
+      if (pointer === e.pointerId) sample('move', e);
+    });
+    const end = e => {
+      if (pointer === null || (e.pointerId != null && e.pointerId !== pointer)) return;
+      pointer = null;
+      sample('end');
     };
-    c.addEventListener('pointerup', end);
-    c.addEventListener('pointercancel', end);
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(event, end);
+    window.addEventListener('blur', end);
   }
 
   // ── Presenter view ───────────────────────────────────────────────────────
   const baseUrl = () => location.href.replace(/[?#].*$/, '');
   function send(win, msg) { try { if (win && !win.closed) win.postMessage(msg, '*'); } catch (e) {} }
-  function stateMsg() { return { dk: 'state', index: cur, total: slides.length, timer, blank, steps: stepInfo() }; }
+  function stateMsg() { return { dk: 'state', width: innerWidth, height: innerHeight, index: cur, total: slides.length, timer, blank, steps: stepInfo() }; }
   function broadcast() { if (ROLE === 'main' && presenterWin && !presenterWin.closed) send(presenterWin, stateMsg()); }
 
   function openPresenter() {
@@ -1151,7 +1194,7 @@
           <span class="dk-nstat"></span>${PUBLISHED ? '' : `<button data-n="edit">${esc(L.edit)}</button><button data-n="save">${esc(L.saveFile)}</button>`}</div>
         <div class="dk-pnotes"><div class="dk-tx"></div></div>
       </div>
-      <div class="dk-bar"><button data-a="prev">◀</button><button data-a="next">▶</button><button data-a="black">B</button>
+      <div class="dk-bar"><button data-a="prev">◀</button><button data-a="next">▶</button><button data-a="black">B</button><button data-a="draw" aria-pressed="false" title="${esc(L.drawOn)}">✎ D</button>
         <button data-a="reset">⟲ 0:00</button><span class="dk-pos"></span></div>`);
     root.appendChild(box);
     const [fc, fn] = box.querySelectorAll('iframe');
@@ -1166,9 +1209,26 @@
       notesBox: box.querySelector('.dk-pnotes'), nstat: box.querySelector('.dk-nstat'), editBtn: box.querySelector('[data-n="edit"]'),
     };
     pv.clock.addEventListener('click', () => timerCmd('pause'));
+    fc.parentElement.append(ui.ink, ui.laser);
+    setupInk();
+    new ResizeObserver(drawInk).observe(ui.ink);
     setupPvZoom();
     const clearPointer = () => send(window.opener, { dk: 'pointer', off: true });
-    fc.addEventListener('pointerleave', clearPointer);
+    fc.parentElement.addEventListener('pointerleave', clearPointer);
+    // Switching directly from the audience window to notes never crosses
+    // the preview boundary, so pointerleave alone cannot clear that dot.
+    window.addEventListener('pointermove', e => {
+      if (ui.laser.classList.contains('dk-show') && !e.composedPath().includes(fc.parentElement)) {
+        hidePoint();
+        send(window.opener, { dk: 'pointer', outside: true });
+      }
+    }, { capture: true, passive: true });
+    ui.ink.addEventListener('pointermove', e => {
+      const r = ui.ink.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      if (x < 0 || x > 1 || y < 0 || y > 1) clearPointer();
+      else send(window.opener, { dk: 'pointer', index: cur, x, y });
+    });
     window.addEventListener('blur', clearPointer);
     window.addEventListener('pagehide', clearPointer);
     if (pv.editBtn) {
@@ -1187,16 +1247,29 @@
     renderNoteStatus();
     box.querySelector('.dk-bar').addEventListener('click', (e) => {
       const a = e.target.closest('button') && e.target.closest('button').dataset.a;
+      if (a === 'draw') handleKey('d');
       if (a === 'prev') advance(-1);
       if (a === 'next') advance(1);
       if (a === 'black') send(window.opener, { dk: 'key', key: 'b' });
       if (a === 'reset') timerCmd('reset');
     });
-    const fit = () => box.querySelectorAll('.dk-frame').forEach((f) => {
-      f.querySelector('iframe').style.transform = `scale(${f.clientWidth / 1600})`;
-    });
-    new ResizeObserver(fit).observe(box);
-    fit();
+    // Lay out the slide at audience size before scaling it. Otherwise
+    // responsive text reflows and an annotation points at different content.
+    pv.fit = (width, height) => {
+      if (!width || !height) return;
+      pv.width = width; pv.height = height;
+      for (const frame of [fc, fn]) {
+        const holder = frame.parentElement;
+        const column = holder.parentElement;
+        const room = frame === fc ? column : column.parentElement;
+        const maxHeight = frame === fc ? room.clientHeight - (holder.getBoundingClientRect().top - column.getBoundingClientRect().top) : room.clientHeight * 0.5;
+        const scale = Math.min(column.clientWidth / width, Math.max(1, maxHeight) / height);
+        Object.assign(holder.style, { width: width * scale + 'px', height: height * scale + 'px', flexShrink: '0' });
+        Object.assign(frame.style, { width: width + 'px', height: height + 'px', transform: `scale(${scale})` });
+      }
+    };
+    new ResizeObserver(() => pv.fit(pv.width, pv.height)).observe(box);
+    pv.fit(1600, 900);
     // Previews load asynchronously; re-send their slide once they're ready.
     const reloaded = () => setTimeout(() => { renderPresenter(); send(window.opener, { dk: 'want-sync' }); }, 300);
     fc.addEventListener('load', reloaded);
@@ -1243,11 +1316,13 @@
       // A reloaded audience window re-adopts the presenter that says hello.
       if (m.dk === 'hello' && (!presenterWin || presenterWin.closed)) presenterWin = e.source;
       if (e.source !== presenterWin) return;
+      if (m.dk === 'ink') { applyInk(m); return; }
       if (m.dk === 'pointer') {
-        if (!laserOn || m.off || m.index !== cur) hideRemotePointer();
+        if (m.outside) { remotePointer = false; hidePoint(); }
+        else if (!laserOn || m.off || m.index !== cur) hideRemotePointer();
         else if (Number.isFinite(m.x) && Number.isFinite(m.y)) {
           remotePointer = true;
-          pointAt(m.x * innerWidth, m.y * innerHeight);
+          pointAt(m.x, m.y);
         }
         return;
       }
@@ -1285,10 +1360,33 @@
         return;
       }
       if (e.source !== window.opener) return;
+      if (m.dk === 'laser-mode') {
+        pv.fc.parentElement.classList.toggle('dk-pointing', !!m.on);
+        send(pv.fc.contentWindow, m);
+        if (!m.on) hidePoint();
+        return;
+      }
+      if (m.dk === 'pointer') {
+        if (m.off || m.index !== cur) hidePoint();
+        else pointAt(m.x, m.y);
+        return;
+      }
+      if (m.dk === 'ink') { applyInk(m); return; }
+      if (m.dk === 'ink-state' && m.slide === cur) {
+        ink.on = m.on;
+        ink.live = m.live;
+        ink.strokes = { [cur]: m.strokes };
+        ui.ink.classList.toggle('dk-drawing', ink.on);
+        pv.box.querySelector('[data-a="draw"]').setAttribute('aria-pressed', String(ink.on));
+        drawInk();
+        return;
+      }
       if (m.dk === 'file-saved') lastWrite = Math.max(lastWrite, m.at || Date.now());
       if (m.dk === 'state') {
         pv.msg.textContent = '';
         pv.heard();
+        if (pv.width !== m.width || pv.height !== m.height) pv.fit(m.width, m.height);
+        blank = m.blank;
         timer = m.timer;
         const st = m.steps || { n: 0, total: 0 };
         if (m.index !== cur) { cur = m.index; pvSteps = st; pvZoom.on = false; renderPresenter(); }
@@ -1308,6 +1406,7 @@
       }
     } else if (ROLE === 'mirror') {
       if (e.source !== window.parent) return;
+      if (m.dk === 'laser-mode') document.documentElement.classList.toggle('dk-laser', !!m.on);
       if (m.dk === 'go') { pinned = m.index; goto(m.index, m.steps || 0); }
       if (m.dk === 'sync') applySync(m);
       if (m.dk === 'control') applyControl(m);
@@ -2156,6 +2255,7 @@
     // shows no steps yet, backward shows them all.
     if (stepState.slide !== i) setSteps(i, prev >= 0 && i < prev ? Infinity : 0);
     hideRemotePointer();
+    ink.live = null;
     cur = i;
     const s = slides[i];
     widgetsOn(s).forEach((w) => { call(w, 'enter'); call(w, 'draw'); });
@@ -2204,6 +2304,7 @@
     resizeQueued = true;
     requestAnimationFrame(() => {
       resizeQueued = false;
+      broadcast();
       if (cur >= 0) widgetsOn(slides[cur]).forEach((w) => call(w, 'draw'));
       drawInk();
     });
@@ -2213,7 +2314,7 @@
   const NAV_KEYS = /^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End|PageUp|PageDown| |Spacebar)$/;
   /** Shortcuts shared by the main and presenter windows. Returns true if used. */
   function handleKey(key, shift) {
-    if (ROLE === 'presenter' && /^[bBwWlLdDcC.]$|^Backspace$/.test(key)) { send(window.opener, { dk: 'key', key, shift }); return true; }
+    if (ROLE === 'presenter' && /^[bBwWlLdDcCt.]$|^Backspace$/.test(key)) { send(window.opener, { dk: 'key', key, shift }); return true; }
     switch (key) {
       case 'n': case 'N': if (ROLE === 'main') show('notes'); break;
       case 'm': case 'M': show('menu'); break;
@@ -2232,17 +2333,19 @@
       case 'w': case 'W': setBlank('white'); broadcast(); break;
       case 'l': case 'L': setLaser(); break;
       case 'd': case 'D': setDraw(); break;
-      case 'c': case 'C': if (ink.strokes[cur]) { delete ink.strokes[cur]; drawInk(); } else return false; break;
-      case 'Backspace': if (ink.on && ink.strokes[cur] && ink.strokes[cur].length) { ink.strokes[cur].pop(); drawInk(); } else return false; break;
+      case 'c': case 'C': if (ink.strokes[cur]) { delete ink.strokes[cur]; drawInk(); syncInk(); } else return false; break;
+      case 'Backspace': if (ink.on && ink.strokes[cur] && ink.strokes[cur].length) { ink.strokes[cur].pop(); drawInk(); syncInk(); } else return false; break;
       case '?': show('help'); break;
       case 'Escape':
-        if (ROLE === 'presenter' && pv && (pvZoom.on || pvZoom.picking)) pvZoomKey();
+        if (ROLE === 'presenter' && pv && (pvZoom.on || pvZoom.picking)) { pvZoomKey(); break; }
+        if (ROLE === 'presenter' && ink.on) { send(window.opener, { dk: 'key', key: 'd' }); break; }
         if (picking) stopPick();
         if (zoom.on || zoom.picking) unzoom();
         ['menu', 'help', 'notes', 'share'].forEach((p) => show(p, false));
-        if (ink.on) setDraw(false);
+        if (ink.on) { setDraw(false); break; }
         if (laserOn) setLaser(false);
-        if (blank) setBlank(blank);
+        if (blank && ROLE === 'presenter') send(window.opener, { dk: 'key', key: blank === 'black' ? 'b' : 'w' });
+        else if (blank) { setBlank(blank); broadcast(); }
         break;
       default: return false;
     }
@@ -3720,9 +3823,11 @@
     document.addEventListener('change', onControl, true);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointermove', onPointerMove, { passive: true, capture: true });
-    document.documentElement.addEventListener('pointerleave', () => {
-      if (!remotePointer && laserOn) show('laser', false);
-    });
+    const leaveAudience = () => {
+      if (!remotePointer && laserOn) hidePoint();
+    };
+    document.documentElement.addEventListener('pointerleave', leaveAudience);
+    window.addEventListener('blur', leaveAudience);
     window.addEventListener('resize', onResize);
     window.addEventListener('beforeprint', preparePrint);
     window.addEventListener('afterprint', cleanupPrint);

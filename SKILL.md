@@ -261,7 +261,7 @@ Every template loads `deck-kit.js` after its own navigation script. It finds the
 | `T` / `Shift+T` | Talk timer (elapsed vs. plan, ahead / on time / behind); reset. Click it to pause |
 | `B` / `W` | Black / white screen |
 | `L` | Toggle the shared laser. Opening presenter view enables it by default. Move over the current preview or the main slide to point, even after minimizing the presenter. |
-| `D` | Draw on the slide; `C` clears that slide's ink, `Backspace` undoes, `Esc` stops. Ink stays with its slide |
+| `D` | Draw on the main slide or the current preview in presenter view (also ✎ D). Both screens show the laser and strokes. `C` clears this slide, `Backspace` undoes, and `Esc` stops drawing. Ink stays with its slide |
 | `Z` | Zoom: drag a box (or click a point) to magnify that part of the slide; `Z` / `Esc` zooms out. Works from the presenter view too: drag over the current preview and the projector zooms |
 | `F` | Fullscreen |
 | `Ctrl/Cmd+P` | Visits every slide (so charts drawn on entry fill in), then prints one slide per page, canvases kept |
