@@ -134,6 +134,7 @@
     return browser === 'vi' ? 'vi' : 'en';
   })();
   const L = STR[uiLang];
+  const tr = (vi, en) => uiLang === 'vi' ? vi : en;
   const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   const mmss = (sec) => {
     const s = Math.max(0, Math.round(sec));
@@ -295,7 +296,7 @@
     .dk-ink { position: fixed; inset: 0; z-index: 2147483140; pointer-events: none; width: 100vw; height: 100vh; }
     .dk-pv .dk-cur .dk-ink { position: absolute; width: 100%; height: 100%; z-index: 1; }
     .dk-pv .dk-pvzl.dk-show { z-index: 2; }
-    .dk-pv .dk-bar button[aria-pressed="true"] { background: #be123c; }
+    .dk-pv .dk-bar button[data-a=laser][aria-pressed=true] { background: #be123c; }
     .dk-ink.dk-drawing { touch-action: none; pointer-events: auto; cursor: crosshair; }
     .dk-laser { position: fixed; z-index: 2147483160; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
       background: radial-gradient(circle, #fff 0 18%, #ff2a2a 30% 55%, rgba(255,42,42,0) 72%); pointer-events: none; display: none;
@@ -357,6 +358,40 @@
     .dk-pv .dk-bar button { font: 600 15px inherit; font-family: inherit; color: #fff; background: rgba(148,163,184,.16); border: 0;
       border-radius: 8px; padding: 8px 16px; cursor: pointer; }
     .dk-pv .dk-bar button:hover { background: rgba(148,163,184,.3); }
+    .dk-pv { grid-template-columns:minmax(0,1fr) minmax(280px,var(--notes-width,37%)); gap:12px; }
+    .dk-pv .dk-side {gap:8px; min-width:0}
+    .dk-pv .dk-nrow, .dk-reader, .dk-pv .dk-bar, .dk-pens {display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+    .dk-pv .dk-bar {justify-content:center}
+    .dk-pv .dk-bar s {height:20px;border-left:1px solid #384255;margin:0 3px}
+    .dk-pv .dk-bar button,.dk-pv .dk-pens button,.dk-reader button,.dk-options button,.dk-overview button {display:inline-flex;align-items:center;justify-content:center;font:600 13px system-ui;color:#e2e8f0;background:#202d42;border:1px solid #334155;cursor:pointer;border-radius:8px;padding:6px 9px}
+    .dk-pv .dk-bar button {height:36px}
+    .dk-pv button:hover {background:#3b506e}
+    .dk-pv button:disabled {opacity:.4;cursor:default}
+    .dk-pv button[aria-pressed=true],.dk-pv button[aria-current=true] {background:#1e4a81;border-color:#7dd3fc;color:#fff}
+    .dk-pv [hidden] {display:none!important}
+    .dk-pv .dk-main {min-width:0}
+    .dk-pv.dk-expanded {grid-template-columns: minmax(0,1fr) minmax(280px,65%)}
+    .dk-expanded .dk-side>div:first-child {display:none}
+    .dk-pens {grid-column:1/-1;justify-content:center}
+    .dk-pens i {width:15px;height:15px;border-radius:12px;box-shadow:0 0 0 1px #94a3b8}
+    .dk-pv .dk-pens button {height:31px}
+    .dk-options,.dk-overview {position:absolute;z-index:5;right:18px;bottom:72px;padding:16px;background:#142036;border:1px solid #42526a;border-radius:14px;box-shadow:0 12px 50px #0008;overflow:auto;max-height:70vh}
+    .dk-options {display:grid;gap:10px;font-size:14px}
+    .dk-options label {display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .dk-options input {max-width:110px}
+    .dk-overview {inset:16px 16px 72px;max-height:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
+    .dk-overview button {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dk-overview span {display:block;aspect-ratio:16/9;overflow:hidden;margin-bottom:8px;pointer-events:none}
+    .dk-overview iframe {width:1600px;height:900px;transform-origin:top left;border:0;pointer-events:none}
+    .dk-pv .dk-nstat {overflow-wrap:anywhere;max-height:4em;overflow:auto}
+    .dk-pv .dk-nstat:empty {display:none}
+    .dk-pv .dk-reader,.dk-pv .dk-nrow {flex-shrink:0}
+    .dk-pv .dk-pnotes .dk-tx {overflow-wrap:anywhere}
+    .dk-pv .dk-bar button:focus-visible,.dk-pv button:focus-visible {outline:2px solid #7dd3fc}
+    @media(max-height:560px){.dk-pv .dk-side>div:first-child {display:none}}
+    .dk-pv .dk-nrow button {padding:5px 8px}
+    .dk-help,.dk-share,.dk-toast {z-index:2147483500}
+    @media(max-width:880px){.dk-pv {padding:10px;gap:8px}.dk-pv .dk-bar button {padding:5px 7px}.dk-pv .dk-clock{font-size:20px}.dk-pv .dk-meta{display:none}}
     .dk-pv .dk-bar .dk-pos { margin-left: auto; color: #94A3B8; font-variant-numeric: tabular-nums; }
     .dk-pv .dk-msg { color: #FBBF24; font-size: 14px; }
   `;
@@ -658,7 +693,13 @@
       ui.tmr.innerHTML = html;
       const tag = ui.notes.querySelector('.dk-el');
       if (tag) tag.textContent = timer.started ? `${L.elapsed} ${mmss(e)}${total}` : '';
-      if (pv) { pv.clock.textContent = mmss(e) + total; pv.status.innerHTML = timerStatus(e); }
+      if (pv) {
+        pv.clock.textContent = mmss(e) + total;
+        pv.status.innerHTML = timerStatus(e);
+        const left = plan.total * 60 - e;
+        pv.clock.style.color = !plan.has || !timer.started ? '' : left <= 0 ? '#fda4af' : left <= pv.warn ? '#fcd34d' : '#86efac';
+        pv.box.querySelector('[data-a="pause"]').innerHTML = icon(timer.started && !timer.pausedAt ? 'pause' : 'play');
+      }
     }
   }
 
@@ -1127,7 +1168,47 @@
   }
 
   // Strokes are stored per slide in viewport fractions so they survive resizes.
-  const ink = { on: false, strokes: {}, live: null };
+  const ink = { on: false, strokes: {}, live: null, undo: {}, redo: {},
+    pen: { tool: 'pen', color: '#ff2a55', width: 1 } };
+  function rememberInk() {
+    const history = ink.undo[cur] ||= [];
+    history.push(ink.strokes[cur] || []);
+    if (history.length > 80) history.shift();
+    ink.redo[cur] = [];
+  }
+  function inkAction(action) {
+    const list = ink.strokes[cur] || [];
+    if (action === 'clear') {
+      if (!list.length) return;
+      rememberInk();
+      ink.strokes[cur] = [];
+    } else {
+      const from = ink[action][cur];
+      if (!from?.length) return;
+      (ink[action === 'undo' ? 'redo' : 'undo'][cur] ||= []).push(list);
+      ink.strokes[cur] = from.pop();
+    }
+    ink.live = null;
+    drawInk(); syncInk();
+  }
+  function eraseAt([x, y]) {
+    const list = ink.strokes[cur] || [];
+    for (let k = list.length - 1; k >= 0; k--) {
+      const line = list[k];
+      const hit = line.pts.some(([a, b], i) => {
+        const [c, d] = line.pts[i + 1] || [a, b];
+        const dx = (c - a) * innerWidth, dy = (d - b) * innerHeight;
+        const u = (x - a) * innerWidth, v = (y - b) * innerHeight;
+        const t = Math.max(0, Math.min(1, (u * dx + v * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(u - dx * t, v - dy * t) < 10 + line.width * innerWidth / 640;
+      });
+      if (hit) {
+        rememberInk();
+        ink.strokes[cur] = list.filter((_, n) => n !== k);
+        drawInk(); syncInk(); return;
+      }
+    }
+  }
   function setDraw(on) {
     ink.live = null;
     ink.on = on === undefined ? !ink.on : on;
@@ -1140,7 +1221,7 @@
   // and undo/clear. During a drag, relay one normalized point at a time.
   function syncInk() {
     if (ROLE === 'main' && presenterWin && !presenterWin.closed) {
-      send(presenterWin, { dk: 'ink-state', slide: cur, on: ink.on, strokes: ink.strokes[cur] || [], live: ink.live });
+      send(presenterWin, { dk: 'ink-state', pen: ink.pen, undo: !!ink.undo[cur]?.length, redo: !!ink.redo[cur]?.length, slide: cur, on: ink.on, strokes: ink.strokes[cur] || [], live: ink.live });
     }
   }
   function drawInk() {
@@ -1149,7 +1230,7 @@
     const list = (ink.strokes[cur] || []).concat(ink.live ? [ink.live] : []);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     list.forEach((s) => {
-      ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(1.5, w / 320);
+      ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(1.5, w * s.width / 320);
       ctx.beginPath();
       s.pts.forEach(([x, y], k) => (k ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
       if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] * w + 0.1, s.pts[0][1] * h);
@@ -1158,15 +1239,26 @@
   }
   function applyInk(m) {
     if (!ink.on || m.slide !== cur) return;
-    if (m.phase === 'start') ink.live = { color: '#ff2a55', pts: [m.pt] };
+    if (ink.pen.tool === 'eraser') {
+      if (ROLE === 'main' && m.pt) eraseAt(m.pt);
+      return;
+    }
+    if (m.phase === 'start') {
+      const highlight = ink.pen.tool === 'highlight';
+      ink.live = { color: ink.pen.color + (highlight ? '60' : ''), width: ink.pen.width * (highlight ? 5 : 1), pts: [m.pt] };
+    }
     else if (!ink.live) return;
     else if (m.phase === 'move') ink.live.pts.push(m.pt);
     else if (m.phase === 'end') {
-      (ink.strokes[cur] = ink.strokes[cur] || []).push(ink.live);
+      if (ROLE === 'main') rememberInk();
+      ink.strokes[cur] = [...(ink.strokes[cur] || []), ink.live];
       ink.live = null;
     }
     drawInk();
-    if (ROLE === 'main') send(presenterWin, m);
+    if (ROLE === 'main') {
+      if (m.phase === 'end') syncInk();
+      else send(presenterWin, m);
+    }
   }
   function setupInk() {
     const c = ui.ink;
@@ -1252,6 +1344,168 @@
 
   let pv = null;
   let pvSteps = null;   // presenter: { n, total } steps shown on the audience screen
+  const icons = {
+    prev:'M15 5l-7 7 7 7', next:'M9 5l7 7-7 7', overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    laser:'M12 2v4m0 12v4M2 12h4m12 0h4M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    draw:'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4', zoom:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6m-3-3v6',
+    black:'M4 4h16v16H4z', white:'M4 4h16v16H4z',
+    pause:'M8 5v14M16 5v14', play:'M6 4l13 8-13 8z', reset:'M3 4v6h6M4 9a9 9 0 1 1 0 7',
+    full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+    help:'M9 9a3 3 0 1 1 4 3c-1 .5-1 2-1 2m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+    settings:'M3 6h5m4 0h9M3 18h10m4 0h4M3 12h12m4 0h2M8 4h4v4H8zM15 10h4v4h-4zM13 16h4v4h-4z',
+    undo:'M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 12', redo:'M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 12',
+    clear:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4 0v7'
+  };
+  const icon = key => `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="${key === 'black' ? '#000' : key === 'white' ? '#fff' : 'none'}"><path d="${icons[key]}"/></svg>`;
+  function presenterTools() {
+    const b = (id, label, text = icon(id), extra = '') =>
+      `<button type="button" data-a="${id}" aria-label="${esc(label)}" title="${esc(label)}" ${extra}>${text}</button>`;
+    const pen = (type, v, label, text) => `<button data-pen="${type}" value="${v}" title="${label}" aria-label="${label}">${text}</button>`;
+    return `<div class="dk-pens" hidden>
+      ${pen('tool','pen',tr('Bút','Pen'),icon('draw'))}
+      ${pen('tool','highlight',tr('Tô sáng','Highlight'),tr('Tô sáng','Highlight'))}
+      ${pen('tool','eraser',tr('Tẩy nét','Eraser'),tr('Tẩy','Erase'))}
+      ${['#ff2a55','#facc15','#22c55e','#388cff','#ffffff','#151515'].map(c => pen('color',c,c,'<i style="background:'+c+'"></i>')).join('')}
+      ${[0.6,1,2].map(n => pen('width',n,tr('Độ dày ','Width ')+n,'<i style="width:18px;height:'+n*3+'px;background:currentColor"></i>')).join('')}
+      ${b('undo',tr('Hoàn tác','Undo')+' · Backspace')}${b('redo',tr('Làm lại','Redo')+' · Shift+Backspace')}${b('clear',tr('Xóa nét','Clear')+' · C')}
+    </div>
+    <div class="dk-bar">
+      ${b('prev',tr('Trước','Previous')+' · ←')}${b('jump',tr('Tới slide','Go to slide'),'<span class="dk-pos"></span>')}${b('next',L.next+' · →')}${b('overview',L.menu+' · M')}
+      <s></s>${b('laser','Laser · L')}${b('draw',tr('Vẽ','Draw')+' · D')}${b('zoom',tr('Phóng to','Zoom')+' · Z')}
+      <s></s>${b('black',tr('Màn hình đen','Black screen')+' · B')}${b('white',tr('Màn hình trắng','White screen')+' · W')}
+      <s></s>${b('pause',tr('Chạy / tạm dừng','Start / pause'),icon('play'))}${b('reset',tr('Đặt lại','Reset')+' · Shift+T')}
+      <s></s>${b('full',tr('Toàn màn hình P','Presenter fullscreen')+' · F')}${b('help',tr('Phím tắt','Shortcuts')+' · ?')}${b('settings',tr('Cài đặt','Settings'))}
+    </div>
+    <div class="dk-options" hidden>
+      <label>${tr('Độ rộng ghi chú','Notes width')} <input type="range" data-pref="side" min="28" max="65" value="37"></label>
+      <label>${tr('Tốc độ cuộn (px/s)','Scroll speed (px/s)')} <input type="range" data-pref="speed" min="5" max="100" value="24"></label>
+      <label>${tr('Cảnh báo trước (giây)','Warn before (seconds)')} <input type="number" data-pref="warn" min="0" max="600" value="30"></label>
+      ${b('timer',L.elapsed+' · T',tr('Đồng hồ trên slide','Audience timer'))}
+      ${PUBLISHED ? '' : b('copy','Ctrl+Shift+S',tr('Lưu bản sao','Save as')) + b('restore',tr('Khôi phục','Restore'),tr('Khôi phục ghi chú','Restore notes')) +
+        (localRevision ? '' : b('unlink',tr('Chọn lại khi lưu','Pick again on save'),tr('Bỏ liên kết tệp','Unlink file'))) +
+        b('export','X',tr('Xuất và chia sẻ','Export & share'))}
+    </div>
+    <div class="dk-overview" hidden></div>`;
+  }
+
+  function setupPresenterTools() {
+    const { box, notesBox, notes } = pv;
+    const one = s => box.querySelector(s);
+    const options = one('.dk-options'), overview = one('.dk-overview');
+    const prefs = { side: 37, speed: 24, warn: 30, size: 22 };
+    try { Object.assign(prefs, JSON.parse(localStorage.getItem('deck-kit-presenter-prefs'))); } catch {}
+    function applyPrefs() {
+      for (const input of box.querySelectorAll('[data-pref]')) {
+        const k = input.dataset.pref;
+        prefs[k] = Math.max(+input.min, Math.min(+input.max, +prefs[k] || 0));
+        input.value = prefs[k];
+      }
+      prefs.size = Math.min(64, Math.max(14, Number(prefs.size) || 22));
+      box.style.setProperty('--notes-width', prefs.side + '%');
+      notes.style.fontSize = prefs.size + 'px';
+      pv.warn = prefs.warn;
+      try { localStorage.setItem('deck-kit-presenter-prefs', JSON.stringify(prefs)); } catch {}
+    }
+    applyPrefs();
+    options.addEventListener('input', e => {
+      if (!e.target.dataset.pref || e.target.value === '') return;
+      prefs[e.target.dataset.pref] = +e.target.value;
+      applyPrefs();
+    });
+    let scrollFrame, last, top;
+    pv.stopScroll = () => {
+      cancelAnimationFrame(scrollFrame);
+      pv.scroll = false;
+      one('[data-a="scroll"]').setAttribute('aria-pressed', 'false');
+    };
+    function step(now) {
+      if (!pv.scroll || editing) return pv.stopScroll();
+      if (Math.abs(notesBox.scrollTop - top) > 2) top = notesBox.scrollTop;
+      top += prefs.speed * Math.min(100, now - last) / 1000;
+      last = now;
+      notesBox.scrollTop = top;
+      if (top >= notesBox.scrollHeight - notesBox.clientHeight) return pv.stopScroll();
+      scrollFrame = requestAnimationFrame(step);
+    }
+    pv.toggleOverview = () => {
+      overview.hidden = !overview.hidden;
+      if (overview.hidden) { overview.replaceChildren(); return; }
+      options.hidden = true;
+      slides.forEach((s, i) => {
+        const btn = el('button', '', `<span></span>${i+1} · ${esc(titleOf(s,i))}`);
+        btn.dataset.slide = i;
+        btn.setAttribute('aria-current', String(i === cur));
+        overview.append(btn);
+        const frame = document.createElement('iframe');
+        frame.loading = 'lazy'; frame.tabIndex = -1;
+        frame.src = baseUrl() + '?dk=mirror#' + (i + 1);
+        btn.firstChild.append(frame);
+        frame.style.transform = 'scale(' + btn.firstChild.clientWidth / 1600 + ')';
+        btn.onclick = () => { goto(i); pv.toggleOverview(); };
+      });
+    };
+    box.addEventListener('click', async e => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      if (button.dataset.pen) {
+        const config = { ...ink.pen, [button.dataset.pen]: button.dataset.pen === 'width' ? +button.value : button.value };
+        send(window.opener, { dk:'pen', ...config });
+        return;
+      }
+      const a = button.dataset.a;
+      const keys = { laser:'l', draw:'d', zoom:'z', black:'b', white:'w', full:'f', help:'?', timer:'t' };
+      if (keys[a]) handleKey(keys[a]);
+      if (a === 'prev') advance(-1);
+      if (a === 'next') advance(1);
+      if (a === 'pause' || a === 'reset') timerCmd(a);
+      if (['undo','redo','clear'].includes(a)) send(window.opener, { dk:'ink-action', action:a });
+      if (a === 'overview') pv.toggleOverview();
+      if (a === 'jump') {
+        const n = Number(prompt(tr('Tới slide','Go to slide'), cur + 1));
+        if (Number.isInteger(n) && n >= 1 && n <= slides.length) goto(n-1);
+      }
+      if (a === 'settings') {
+        if (!overview.hidden) pv.toggleOverview();
+        options.hidden = !options.hidden;
+      }
+      if (a === 'larger' || a === 'smaller') { prefs.size += a === 'larger' ? 2 : -2; applyPrefs(); }
+      if (a === 'expand') button.setAttribute('aria-pressed', String(box.classList.toggle('dk-expanded')));
+      if (a === 'scroll') {
+        if (notesBox.scrollHeight <= notesBox.clientHeight) {
+          flash(tr('Đã hiển thị hết ghi chú', 'All notes are visible'), 1500);
+          return;
+        }
+        if (pv.scroll) return pv.stopScroll();
+        if (editing) setEditing(false);
+        if (notesBox.scrollTop + notesBox.clientHeight >= notesBox.scrollHeight - 1) notesBox.scrollTop = 0;
+        top = notesBox.scrollTop; last = performance.now(); pv.scroll = true;
+        button.setAttribute('aria-pressed','true');
+        scrollFrame = requestAnimationFrame(step);
+      }
+      if (a === 'export') { options.hidden = true; renderShare(); show('share'); }
+      if (a === 'copy') await saveCopy();
+      if (a === 'unlink') {
+        fileHandle = null;
+        await linkedFile(null);
+        send(window.opener, { dk:'unlink' });
+        renderNoteStatus();
+      }
+      if (a === 'restore' && !notesEdits.has(cur)) renderNoteStatus(L.nothing);
+      if (a === 'restore' && notesEdits.has(cur) && confirm(tr('Bỏ thay đổi ghi chú của slide này?', 'Discard changes to these notes?'))) {
+        const html = savedNotes.get(cur);
+        setNotesDom(document, slides, cur, html);
+        notesEdits.delete(cur); persistDraft();
+        send(window.opener, { dk:'restore-note', slide:cur, html });
+        renderPresenter();
+      }
+    });
+    pv.closePanel = () => {
+      if (!overview.hidden) { pv.toggleOverview(); return true; }
+      if (!options.hidden) { options.hidden = true; return true; }
+      return false;
+    };
+  }
+
   function buildPresenter() {
     const root = ui.root;
     const box = el('div', 'dk-pv', `
@@ -1260,11 +1514,17 @@
       <div class="dk-side">
         <div><div class="dk-lbl">${esc(L.next)}</div><div class="dk-frame dk-nx"><iframe title="next"></iframe><div class="dk-endcard">${esc(L.end)}</div></div></div>
         <div class="dk-nrow"><div class="dk-lbl">${esc(L.notes)} <span class="dk-meta"></span></div>
-          <span class="dk-nstat"></span>${PUBLISHED ? '' : `<button data-n="edit">${esc(L.edit)}</button><button data-n="save">${esc(L.saveFile)}</button>`}</div>
+          ${PUBLISHED ? '' : `<button data-n="edit">${esc(L.edit)}</button><button data-n="save">${esc(L.saveFile)}</button>`}</div>
+        <div class="dk-reader">
+          <button data-a="smaller" title="${tr('Giảm chữ','Smaller')}">A−</button>
+          <button data-a="larger" title="${tr('Tăng chữ','Larger')}">A+</button>
+          <button data-a="scroll">${tr('Tự cuộn','Auto scroll')}</button>
+          <button data-a="expand">${tr('Mở rộng','Expand')}</button>
+        </div>
+        <div class="dk-nstat" role="status"></div>
         <div class="dk-pnotes"><div class="dk-tx"></div></div>
       </div>
-      <div class="dk-bar"><button data-a="prev">◀</button><button data-a="next">▶</button><button data-a="black">B</button><button data-a="draw" aria-pressed="false" title="${esc(L.drawOn)}">✎ D</button>
-        <button data-a="reset">⟲ 0:00</button><span class="dk-pos"></span></div>`);
+      ${presenterTools()}`);
     root.appendChild(box);
     const [fc, fn] = box.querySelectorAll('iframe');
     const url = (i) => `${baseUrl()}?dk=mirror#${i + 1}`;
@@ -1304,24 +1564,13 @@
       pv.editBtn.addEventListener('click', () => setEditing(!editing));
       box.querySelector('[data-n="save"]').addEventListener('click', saveNotesToFile);
     }
-    let typingTimer = null;
     pv.notes.addEventListener('input', () => {
-      clearTimeout(typingTimer);
-      typingTimer = setTimeout(() => {
-        const html = pv.notes.textContent.trim() ? pv.notes.innerHTML.trim() : '';
-        editNotes(cur, html);
-        send(window.opener, { dk: 'notes', slide: cur, html });
-      }, 250);
+      const html = pv.notes.textContent.trim() ? pv.notes.innerHTML.trim() : '';
+      editNotes(cur, html);
+      send(window.opener, { dk: 'notes', slide: cur, html });
     });
     renderNoteStatus();
-    box.querySelector('.dk-bar').addEventListener('click', (e) => {
-      const a = e.target.closest('button') && e.target.closest('button').dataset.a;
-      if (a === 'draw') handleKey('d');
-      if (a === 'prev') advance(-1);
-      if (a === 'next') advance(1);
-      if (a === 'black') send(window.opener, { dk: 'key', key: 'b' });
-      if (a === 'reset') timerCmd('reset');
-    });
+    setupPresenterTools();
     // Lay out the slide at audience size before scaling it. Otherwise
     // responsive text reflows and an annotation points at different content.
     pv.fit = (width, height) => {
@@ -1337,7 +1586,9 @@
         Object.assign(frame.style, { width: width + 'px', height: height + 'px', transform: `scale(${scale})` });
       }
     };
-    new ResizeObserver(() => pv.fit(pv.width, pv.height)).observe(box);
+    const fitObserver = new ResizeObserver(() => pv.fit(pv.width, pv.height));
+    fitObserver.observe(box.querySelector('.dk-main'));
+    fitObserver.observe(box.querySelector('.dk-side'));
     pv.fit(1600, 900);
     // Previews load asynchronously; re-send their slide once they're ready.
     const reloaded = () => setTimeout(() => { renderPresenter(); send(window.opener, { dk: 'want-sync' }); }, 300);
@@ -1358,6 +1609,7 @@
   function renderPresenter() {
     if (!pv || cur < 0) return;
     const s = slides[cur];
+    if (pv.noteSlide !== cur) { pv.stopScroll(); pv.notesBox.scrollTop = 0; pv.noteSlide = cur; }
     pv.title.textContent = `${cur + 1}. ${titleOf(s, cur)}`;
     pv.notes.innerHTML = editing ? (slides[cur] ? notesOf(slides[cur], cur) : '') : notesHtml(cur);
     pv.meta.textContent = metaText(cur) ? '· ' + metaText(cur) : '';
@@ -1386,6 +1638,13 @@
       if (m.dk === 'hello' && (!presenterWin || presenterWin.closed)) presenterWin = e.source;
       if (e.source !== presenterWin) return;
       if (m.dk === 'selection') { applySelection(m); return; }
+      if (m.dk === 'pen' && ['pen', 'highlight', 'eraser'].includes(m.tool) &&
+          /^#[0-9a-f]{6}$/i.test(m.color) && [0.6, 1, 2].includes(m.width)) {
+        ink.pen = { tool: m.tool, color: m.color, width: m.width };
+        setDraw(true);
+        return;
+      }
+      if (m.dk === 'ink-action' && ['undo', 'redo', 'clear'].includes(m.action)) { inkAction(m.action); return; }
       if (m.dk === 'ink') { applyInk(m); return; }
       if (m.dk === 'pointer') {
         if (m.outside) { remotePointer = false; hidePoint(); }
@@ -1405,16 +1664,28 @@
       if (m.dk === 'nav') advance(m.d);
       if (m.dk === 'act') applyAct(m);
       if (m.dk === 'zoom') applyZoom(m);
+      if (m.dk === 'print' && !PUBLISHED) api.print();
       if (m.dk === 'timer') timerCmd(m.cmd);
       if (m.dk === 'key') handleKey(m.key, m.shift);
       if (m.dk === 'control') applyControl(m);
       if (m.dk === 'reveal') applyReveal(m);
+      if (m.dk === 'unlink') fileHandle = null;
+      if (m.dk === 'restore-note') {
+        setNotesDom(document, slides, m.slide, m.html); notesEdits.delete(m.slide); persistDraft(); renderNotes();
+      }
       if (m.dk === 'notes') { editNotes(m.slide, m.html); if (m.slide === cur) renderNotes(); }
       if (m.dk === 'notes-saved') { notesEdits.clear(); clearDraft(); }
-      if (m.dk === 'file-saved') lastWrite = Math.max(lastWrite, m.at || Date.now());
+      if (m.dk === 'linked') linkedFile().then(handle => {
+        if (handle) { fileHandle = handle; if (pv && notesEdits.size) renderNoteStatus(); }
+      });
+      if (m.dk === 'file-saved') {
+        lastWrite = Math.max(lastWrite, m.at || Date.now());
+        if (localRevision && m.revision) localRevision = m.revision;
+      }
     } else if (ROLE === 'presenter') {
       const fromPreview = pv && (e.source === pv.fc.contentWindow || e.source === pv.fn.contentWindow);
       if (fromPreview) {
+        if (m.dk === 'save-notes' && !PUBLISHED && e.source === pv.fc.contentWindow) { saveNotesToFile(); return; }
         if (m.dk === 'selection' || m.dk === 'pointer' || m.dk === 'nav' || m.dk === 'go') {
           if (e.source === pv.fc.contentWindow) send(window.opener, m);
           return;
@@ -1432,6 +1703,7 @@
       if (e.source !== window.opener) return;
       if (m.dk === 'selection') { send(pv.fc.contentWindow, m); return; }
       if (m.dk === 'laser-mode') {
+        pv.box.querySelector('[data-a="laser"]').setAttribute('aria-pressed',String(!!m.on));
         pv.fc.parentElement.classList.toggle('dk-pointing', !!m.on);
         send(pv.fc.contentWindow, m);
         if (!m.on) hidePoint();
@@ -1445,6 +1717,10 @@
       if (m.dk === 'ink') { applyInk(m); return; }
       if (m.dk === 'ink-state' && m.slide === cur) {
         ink.on = m.on;
+        ink.pen = m.pen;
+        pv.box.querySelector('.dk-pens').hidden = !m.on;
+        for (const b of pv.box.querySelectorAll('[data-pen]')) b.setAttribute('aria-pressed', String(String(m.pen[b.dataset.pen]) === b.value));
+        for (const key of ['undo', 'redo']) pv.box.querySelector('[data-a="' + key + '"]').disabled = !m[key];
         ink.live = m.live;
         ink.strokes = { [cur]: m.strokes };
         ui.ink.classList.toggle('dk-drawing', ink.on);
@@ -1452,12 +1728,20 @@
         drawInk();
         return;
       }
-      if (m.dk === 'file-saved') lastWrite = Math.max(lastWrite, m.at || Date.now());
+      if (m.dk === 'linked') linkedFile().then(handle => {
+        if (handle) { fileHandle = handle; if (pv && notesEdits.size) renderNoteStatus(); }
+      });
+      if (m.dk === 'file-saved') {
+        lastWrite = Math.max(lastWrite, m.at || Date.now());
+        if (localRevision && m.revision) localRevision = m.revision;
+      }
       if (m.dk === 'state') {
         pv.msg.textContent = '';
         pv.heard();
         if (pv.width !== m.width || pv.height !== m.height) pv.fit(m.width, m.height);
         blank = m.blank;
+        for (const mode of ['black','white']) pv.box.querySelector('[data-a="' + mode + '"]').setAttribute('aria-pressed',String(blank === mode));
+        if (blank) pv.msg.textContent = blank === 'black' ? tr('Đang chiếu đen','Black screen') : tr('Đang chiếu trắng','White screen');
         timer = m.timer;
         const st = m.steps || { n: 0, total: 0 };
         if (m.index !== cur) { cur = m.index; pvSteps = st; pvZoom.on = false; renderPresenter(); }
@@ -1499,7 +1783,65 @@
   const notesEdits = new Map();      // slide index → notes HTML ('' = remove)
   const DRAFT = 'deck-kit-notes:' + location.pathname;
   let editing = false;
-  let fileHandle = null;
+  let fileHandle = null, saving = false, bundleFailed = false;
+  let localRevision = location.hostname === '127.0.0.1' && document.querySelector('meta[name="deck-kit-local"]')?.content;
+  const savedNotes = new Map();
+  // File handles are structured-cloneable in IndexedDB. Permissions are
+  // checked again on every write, even for a previously linked file.
+  async function linkedFile(value) {
+    if (!window.indexedDB || localRevision || PUBLISHED) return;
+    const request = req => new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    let db;
+    try {
+      const open = indexedDB.open('deck-kit-files', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('files');
+      db = await request(open);
+      const store = db.transaction('files', value === undefined ? 'readonly' : 'readwrite').objectStore('files');
+      if (value === undefined) return await request(store.get(location.pathname));
+      await request(value ? store.put(value, location.pathname) : store.delete(location.pathname));
+    } catch { /* Private browsing and some test handles cannot persist. */ }
+    finally { db?.close(); }
+  }
+  async function localFileRequest(method, body) {
+    const response = await fetch(baseUrl() + '?source', {
+      method, body, headers: { 'If-Match': localRevision }, cache: 'no-store'
+    });
+    if (response.status === 409) throw Object.assign(new Error(L.stale), { stale: true });
+    if (!response.ok) throw Error('HTTP ' + response.status);
+    return response;
+  }
+  async function saveCopy() {
+    try {
+      if (location.protocol === 'file:' && !fileHandle && window.showOpenFilePicker) {
+        renderNoteStatus(L.pickDeck);
+        const [original] = await window.showOpenFilePicker({ types: [{ description:'HTML', accept:{ 'text/html':['.html','.htm'] } }] });
+        if (original.name !== deckName()) throw Error(L.pickDeck);
+        fileHandle = original;
+      }
+      const source = localRevision ? await (await localFileRequest('GET')).text() :
+        fileHandle ? await (await fileHandle.getFile()).text() : await readSource();
+      if (!source) throw Error(tr('Hãy liên kết tệp gốc bằng nút Lưu trước.', 'Link the original with Save first.'));
+      const dest = window.showSaveFilePicker && await window.showSaveFilePicker({
+        suggestedName: deckName().replace(/\.html?$/i, '-copy.html')
+      });
+      const html = patchNotes(source, notesEdits, slides.length);
+      if (dest) {
+        if (fileHandle && await dest.isSameEntry?.(fileHandle)) throw Error(tr('Hãy chọn tên mới cho bản sao.', 'Choose a new name for the copy.'));
+        const writer = await dest.createWritable();
+        await writer.write(html);
+        await writer.close();
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        a.download = 'deck-copy.html'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+      renderNoteStatus(tr('Đã tạo bản sao', 'Copy created'));
+    } catch (e) { if (e.name !== 'AbortError') renderNoteStatus(e.message); }
+  }
   let lastWrite = 0;        // when this deck (either window) last wrote the file
 
   function setNotesDom(root, list, i, html) {
@@ -1517,6 +1859,9 @@
   function editNotes(i, html) {
     notesEdits.set(i, html);
     setNotesDom(document, slides, i, html);
+    persistDraft();
+  }
+  function persistDraft() {
     try { localStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(notesEdits))); } catch (e) {}
     renderNoteStatus();
   }
@@ -1529,8 +1874,9 @@
     return notesEdits.size;
   }
   function renderNoteStatus(msg) {
-    if (!pv) return;
-    pv.nstat.textContent = msg || (notesEdits.size ? fmt(L.unsaved, { n: notesEdits.size }) : '');
+    if (!pv || PUBLISHED) return;
+    pv.nstat.textContent = msg || (notesEdits.size ? fmt(L.unsaved, { n: notesEdits.size }) + ' · ' : '') +
+      (fileHandle?.name || (localRevision ? deckName() : tr('Chưa liên kết tệp', 'No file linked')));
   }
   function setEditing(on) {
     editing = on;
@@ -1538,7 +1884,7 @@
     pv.notesBox.classList.toggle('dk-editing', on);
     pv.editBtn.textContent = on ? L.done : L.edit;
     renderPresenter();
-    if (on) pv.notes.focus();
+    if (on) { pv.stopScroll(); pv.notes.focus(); }
   }
 
   /** Find each slide's [start, end) in the HTML source text: the offset of
@@ -1634,9 +1980,17 @@
   const deckName = () => decodeURIComponent(location.pathname.split('/').pop() || 'index.html');
 
   /** Rewrite the deck's own HTML file: transform(sourceText) → new text.
-   *  File System Access (Chrome/Edge); the deck file is picked once per
-   *  window. Throws {fallback: true} where the API is missing. */
+   *  Prefer the local editor, then a remembered or user-selected handle. */
   async function writeDeck(transform, onPick) {
+    if (localRevision) {
+      const source = await (await localFileRequest('GET')).text();
+      const result = await (await localFileRequest('PUT', transform(source))).json();
+      localRevision = result.revision;
+      bundleFailed = result.bundleFailed;
+      send(ROLE === 'presenter' ? window.opener : presenterWin, { dk: 'file-saved', revision: localRevision });
+      return deckName();
+    }
+    if (!fileHandle) fileHandle = await linkedFile();
     if (!window.showOpenFilePicker) { const e = new Error('no file access'); e.fallback = true; throw e; }
     if (!fileHandle) {
       if (onPick) onPick();
@@ -1648,20 +2002,25 @@
     }
     let perm = await fileHandle.queryPermission({ mode: 'readwrite' });
     if (perm !== 'granted') perm = await fileHandle.requestPermission({ mode: 'readwrite' });
-    if (perm !== 'granted') throw new Error('permission denied');
+    if (perm !== 'granted') { fileHandle = null; await linkedFile(null); throw new Error('permission denied'); }
     const file = await fileHandle.getFile();
     // Refuse to patch a file that changed after this page loaded it (e.g. the
     // agent edited it): element positions may no longer match.
-    if (file.lastModified > Math.max(performance.timeOrigin, lastWrite) + 2000) {
+    if (file.lastModified > Math.max(performance.timeOrigin, lastWrite)) {
       const e = new Error(L.stale); e.stale = true; throw e;
     }
     const out = transform(await file.text());
+    if ((await fileHandle.getFile()).lastModified !== file.lastModified) throw Object.assign(new Error(L.stale), { stale:true });
     const w = await fileHandle.createWritable();
     await w.write(out);
     await w.close();
     lastWrite = Math.max(Date.now(), (await fileHandle.getFile()).lastModified);
     // The other window (presenter ⇄ audience) must not mistake this save for an outside edit.
     send(ROLE === 'presenter' ? window.opener : presenterWin, { dk: 'file-saved', at: lastWrite });
+    if (fileHandle.name === deckName()) {
+      await linkedFile(fileHandle);
+      send(ROLE === 'presenter' ? window.opener : presenterWin, { dk:'linked' });
+    }
     return fileHandle.name;
   }
   function download(name, data) {
@@ -1672,19 +2031,29 @@
   }
 
   async function saveNotesToFile() {
+    if (saving) return;
     if (!notesEdits.size) { renderNoteStatus(L.nothing); return; }
+    saving = true;
+    const snapshot = new Map(notesEdits);
+    renderNoteStatus(tr('Đang lưu…','Saving…'));
     try {
-      const name = await writeDeck((src) => patchNotes(src, notesEdits, slides.length), () => renderNoteStatus(L.pickDeck));
-      notesEdits.clear();
-      clearDraft();
-      send(window.opener, { dk: 'notes-saved' });
-      renderNoteStatus(fmt(L.saved, { f: name }));
+      const name = await writeDeck((src) => patchNotes(src, snapshot, slides.length), () => renderNoteStatus(L.pickDeck));
+      for (const [i, html] of snapshot) {
+        savedNotes.set(i, html);
+        if (notesEdits.get(i) === html) notesEdits.delete(i);
+      }
+      if (!notesEdits.size) {
+        clearDraft();
+        send(window.opener, { dk: 'notes-saved' });
+      } else persistDraft();
+      renderNoteStatus(bundleFailed ? tr('Đã lưu HTML, tạo bundle thất bại', 'HTML saved, bundle failed') :
+        notesEdits.size ? '' : fmt(L.saved, { f: name }) + ' · ' + new Date().toLocaleTimeString());
       return;
     } catch (e) {
       if (e.name === 'AbortError') { renderNoteStatus(); return; }
       if (e.stale) { renderNoteStatus(L.stale); return; }
       if (!e.fallback) { renderNoteStatus(fmt(L.saveFailed, { e: e.message })); if (!/slides/.test(e.message)) return; }
-    }
+    } finally { saving = false; }
     // No File System Access (Firefox, Safari): hand over a notes.json to merge.
     download('notes.json', { deck: deckName(), slides: slides.length, notes: Object.fromEntries(notesEdits) });
     renderNoteStatus(L.downloaded);
@@ -2194,7 +2563,7 @@
   }
   // file:///C:/x.html has pathname /C:/x.html on Windows; drop the leading slash there.
   const localPath = () => decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:\/)/, '$1');
-  const deckPath = () => (location.protocol === 'file:' ? localPath() : location.href.replace(/[?#].*$/, ''));
+  const deckPath = () => localRevision ? decodeURIComponent(document.querySelector('meta[name="deck-kit-local"]').dataset.path) : (location.protocol === 'file:' ? localPath() : location.href.replace(/[?#].*$/, ''));
   /** Same link name rule as deploy.mjs: the folder for index.html/template.html, else the file name. */
   function defaultName() {
     const parts = decodeURIComponent(location.pathname).split('/').filter(Boolean);
@@ -2202,7 +2571,7 @@
     const base = /^(index|template)\.html?$/i.test(file) ? (parts.pop() || 'deck') : file.replace(/\.html?$/i, '');
     return base.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 52) || 'deck';
   }
-  // Double quotes keep spaces together and still let the shell expand $HOME.
+  // Quote file paths as a single argument.
   const q = (s) => '"' + String(s).replace(/(["\\`])/g, '\\$1') + '"';
   function shareCommand(kind) {
     const box = ui.share;
@@ -2226,7 +2595,11 @@
     box.addEventListener('change', renderShare);
     box.addEventListener('click', (e) => {
       const a = e.target.closest('button') && e.target.closest('button').dataset.a;
-      if (a === 'print') { show('share', false); api.print(); }
+      if (a === 'print') {
+        show('share', false);
+        if (pv) send(window.opener, { dk:'print' });
+        else api.print();
+      }
       if (a === 'export' || a === 'deploy') {
         const cmd = shareCommand(a);
         if (!cmd) { flash(L.pickFormat); return; }
@@ -2366,6 +2739,10 @@
       if (cur >= 0) widgetsOn(slides[cur]).forEach((w) => call(w, 'tick', dt));
       cdTick(dt);
     }
+    if (pv && pv.zoomActive !== (pvZoom.on || pvZoom.picking)) {
+      pv.zoomActive = pvZoom.on || pvZoom.picking;
+      pv.box.querySelector('[data-a="zoom"]').setAttribute('aria-pressed', String(pv.zoomActive));
+    }
     if (timer.started) renderTimer();
     if (ed.on && ed.sel) { if (ed.sel.isConnected && slides[cur] && slides[cur].contains(ed.sel)) place(ui.selbox, ed.sel); else select(null); }
     requestAnimationFrame(loop);
@@ -2390,7 +2767,7 @@
     if (ROLE === 'presenter' && /^[bBwWlLdDcCt.]$|^Backspace$/.test(key)) { send(window.opener, { dk: 'key', key, shift }); return true; }
     switch (key) {
       case 'n': case 'N': if (ROLE === 'main') show('notes'); break;
-      case 'm': case 'M': show('menu'); break;
+      case 'm': case 'M': if (pv) pv.toggleOverview(); else show('menu'); break;
       case 'p': case 'P': if (ROLE === 'main') openPresenter(); break;
       case 'e': case 'E': if (ROLE !== 'main' || PUBLISHED) return false; enterEdit(); break;
       case 'k': case 'K': if (ROLE !== 'main' || PUBLISHED) return false; startPick(); break;
@@ -2406,10 +2783,11 @@
       case 'w': case 'W': setBlank('white'); broadcast(); break;
       case 'l': case 'L': setLaser(); break;
       case 'd': case 'D': setDraw(); break;
-      case 'c': case 'C': if (ink.strokes[cur]) { delete ink.strokes[cur]; drawInk(); syncInk(); } else return false; break;
-      case 'Backspace': if (ink.on && ink.strokes[cur] && ink.strokes[cur].length) { ink.strokes[cur].pop(); drawInk(); syncInk(); } else return false; break;
+      case 'c': case 'C': inkAction('clear'); break;
+      case 'Backspace': if (!ink.on) return false; inkAction(shift ? 'redo' : 'undo'); break;
       case '?': show('help'); break;
       case 'Escape':
+        if (pv && (ui.help.classList.contains('dk-show') || ui.share.classList.contains('dk-show'))) { show('help',false); show('share',false); break; }
         if (ROLE === 'presenter' && pv && (pvZoom.on || pvZoom.picking)) { pvZoomKey(); break; }
         if (ROLE === 'presenter' && ink.on) { send(window.opener, { dk: 'key', key: 'd' }); break; }
         if (picking) stopPick();
@@ -2429,6 +2807,20 @@
     if (synthetic) return;
     // Events from our shadow UI are retargeted to the host; look at the real target.
     const t = (e.composedPath && e.composedPath()[0]) || e.target;
+    if (ROLE === 'presenter' && !PUBLISHED && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.shiftKey) saveCopy(); else saveNotesToFile();
+      return;
+    }
+    if (ink.on && !editing && !ed.on && (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) {
+      const action = e.shiftKey || e.key.toLowerCase() === 'y' ? 'redo' : 'undo';
+      if (pv) send(window.opener, { dk:'ink-action', action });
+      else inkAction(action);
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (pv && t.tagName === 'INPUT' && e.key !== 'Escape') { e.stopImmediatePropagation(); return; }
+    if (pv && e.key === 'Escape' && pv.closePanel()) { e.preventDefault(); return; }
+    if (pv && t.tagName === 'BUTTON' && /^(Enter| )$/.test(e.key)) return;
     if (editing && e.key === 'Escape') { setEditing(false); e.preventDefault(); return; }
     if (ed.typing) {
       if (e.key === 'Escape') { stopTyping(); e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -2492,6 +2884,9 @@
       (t.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|reset|color)$/.test(t.type)));
     const onControl = t && t.tagName === 'INPUT' && /^(range|checkbox|radio)$/.test(t.type);
     if ((typing || onControl) && NAV_KEYS.test(e.key)) { e.stopImmediatePropagation(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !PUBLISHED) {
+      e.preventDefault(); e.stopImmediatePropagation(); send(window.parent, { dk:'save-notes' }); return;
+    }
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
     send(window.parent, { dk: 'key', key: e.key, shift: e.shiftKey });
     e.preventDefault(); e.stopImmediatePropagation();
@@ -3838,8 +4233,10 @@
     if (ROLE === 'presenter') {
       const m = (location.hash || '').match(/^#(\d+)$/);
       cur = m ? Math.max(0, Math.min(slides.length - 1, +m[1] - 1)) : 0;
+      slides.forEach((slide, i) => savedNotes.set(i, notesOf(slide, i)));
       loadDraft();
       buildPresenter();
+      linkedFile().then(handle => { if (handle && !fileHandle) { fileHandle = handle; renderNoteStatus(); } });
       window.addEventListener('keydown', onKey, true);
       requestAnimationFrame(loop);
       return;

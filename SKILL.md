@@ -255,13 +255,13 @@ Every template loads `deck-kit.js` after its own navigation script. It finds the
 | Key / action | What it does |
 |---|---|
 | `←` `→` Space PgUp/PgDn Home End `1`–`9` | Navigate. `→` first reveals the slide's next step (`data-step`), `←` hides it — so do clicks on the slide, the wheel, swipes and the template's own buttons. Presses during a template's slide transition are queued, not dropped |
-| `P` | **Presenter view**: a second window with current + next slide, notes, timer and plan. Put it on the laptop, keep the original window on the projector (displays in *extend* mode). Sliders, inputs and revealed answers stay in sync both ways — you can drive a demo from the laptop's preview. **✎ Edit** turns the notes into an editor (changes show at once and survive a reload as a draft); **💾 Save to file** writes them into the deck's HTML (Chrome/Edge: pick the deck file once; other browsers get `notes.json` for `scripts/apply-notes.mjs`) |
+| `P` | **Presenter view**: a second window with current + next slide, notes, timer and plan. Put it on the laptop, keep the original window on the projector (displays in *extend* mode). Sliders, inputs and revealed answers stay in sync both ways — you can drive a demo from the laptop's preview. **✎ Edit** turns the notes into an editor (changes show at once and survive a reload as a draft); **Ctrl/Cmd+S** saves notes into the current HTML. For direct writes without a picker, use the local editor described below. Otherwise select the original once on supported browsers. Permission can expire. |
 | `N` | Speaker-notes panel on this screen (use `P` when the screen is projected) |
 | `M` | Slide menu grouped by section, with planned start minute; click to jump |
 | `T` / `Shift+T` | Talk timer (elapsed vs. plan, ahead / on time / behind); reset. Click it to pause |
 | `B` / `W` | Black / white screen |
 | `L` | Toggle the shared laser. Opening presenter view enables it by default. Move over the current preview or the main slide to point, even after minimizing the presenter. |
-| `D` | Draw on the main slide or the current preview in presenter view (also ✎ D). Both screens show the laser and strokes. `C` clears this slide, `Backspace` undoes, and `Esc` stops drawing. Ink stays with its slide |
+| `D` | Draw on either screen. The presenter pen palette includes a highlighter, stroke eraser, six colors and three widths. `C` clears, `Backspace` undoes, `Shift+Backspace` redoes, `Esc` stops. Ink stays with its slide for this session. |
 | `Z` | Zoom: drag a box (or click a point) to magnify that part of the slide; `Z` / `Esc` zooms out. Works from the presenter view too: drag over the current preview and the projector zooms |
 | `F` | Fullscreen |
 | `Ctrl/Cmd+P` | Visits every slide (so charts drawn on entry fill in), then prints one slide per page, canvases kept |
@@ -274,6 +274,14 @@ Every template loads `deck-kit.js` after its own navigation script. It finds the
 | Swipe / tap | Touch navigation; taps on buttons, sliders and canvases go to the control |
 
 Panel text follows `<html lang>`: Vietnamese for `lang="vi"`, English otherwise.
+
+### Presenter workflow
+
+When the user wants to edit a trusted local deck without file prompts, run `node scripts/serve.mjs /absolute/path/to/index.html` from the Deck Kit root. Open only the printed loopback URL, keep the process running for the editing session and give the URL to the user. Press P there. Keep this URL private. For decks with assets outside the deck folder use a standalone bundle. Add `--bundle` on the source file only if the user wants to regenerate and replace its sibling .bundle.html on each save.
+
+Direct file mode remains available. Chrome/Edge may remember a selected file via IndexedDB, but can request permission again. Use Settings to unlink it, restore the current notes or save a copy (Ctrl/Cmd+Shift+S). Saving a copy leaves the original linked. Other browsers may download notes.json. Drafts are local to that browser and address. Save before restarting the server. Reload on a conflict, review the draft, then save.
+
+Use M for thumbnails or click the slide number to jump. Use the notes controls for font size, expanded reading and automatic scrolling. Settings adjust scroll speed, notes width and the timer warning threshold. The clock changes color as the planned duration approaches. F expands the active window. The settings panel also opens export commands.
 
 ### Slide data the kit reads (all optional)
 

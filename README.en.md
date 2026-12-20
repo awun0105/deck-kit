@@ -467,6 +467,22 @@ Open the deck's `index.html` in a browser. The keys you'll use most:
 | `E` | Edit in place; press again to save |
 | `?` | All shortcuts |
 
+### Edit and save speaker notes
+
+From the Deck Kit root, run:
+
+```bash
+node scripts/serve.mjs ~/slides/kalman/index.html
+```
+
+Open the printed local URL, press **P**, choose **Edit** and press **Ctrl+S** (Cmd+S on macOS). The server saves to the specified HTML file without a picker. Use only trusted decks, keep the URL private and stop with Ctrl+C after saving. Assets must be inside the deck directory. Use a standalone bundle for decks with external local assets. On a source deck, add `--bundle` to rebuild and overwrite its sibling bundle on each save. Editing an existing bundle changes that copy alone.
+
+Opening HTML directly still works. Chrome/Edge can remember the chosen file but may request permission again. Browsers without write access can download notes.json for scripts/apply-notes.mjs. Drafts belong to the current browser and URL. After an external change, reload and review the draft before saving.
+
+- Settings include Save As (Ctrl/Cmd+Shift+S), restore notes, unlink file, notes width, scroll speed and timer warnings.
+- Use **M** for thumbnails, click the slide number to jump, or use the reader controls to resize, expand and scroll notes.
+- Press **D** for pen, highlighter, stroke eraser, color and width. Backspace undoes, Shift+Backspace redoes and C clears this slide. Ink lasts for the current session.
+
 ## Advanced Usage
 
 - **Interactive slides:** every attribute, with examples, is in [widgets-reference.md](widgets-reference.md). Usually it's enough to ask the agent, e.g. "add a quiz at the end of part 2".

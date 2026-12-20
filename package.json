@@ -4,7 +4,8 @@
   "type": "module",
   "description": "HTML slide templates with a shared presenter runtime (deck-kit).",
   "scripts": {
-    "test": "node scripts/sync-runtime.mjs --check && node scripts/test-templates.mjs && node tests/preview.mjs",
+    "test": "node scripts/sync-runtime.mjs --check && node scripts/test-templates.mjs && node tests/preview.mjs && node tests/presenter.mjs",
+    "serve": "node scripts/serve.mjs",
     "sync": "node scripts/sync-runtime.mjs",
     "check": "node scripts/check-deck.mjs",
     "export": "node scripts/export.mjs",

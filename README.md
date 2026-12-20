@@ -467,6 +467,24 @@ Mở `index.html` của deck bằng trình duyệt. Các phím hay dùng:
 | `E` | Sửa trực tiếp, bấm lần nữa để lưu |
 | `?` | Xem mọi phím tắt |
 
+### Sửa ghi chú và lưu trực tiếp
+
+Trong thư mục Deck Kit, chạy lệnh sau với đường dẫn tới bài của bạn.
+
+```bash
+node scripts/serve.mjs ~/slides/kalman/index.html
+```
+
+Mở địa chỉ mà terminal in ra, nhấn **P**, chọn **Sửa**, rồi nhấn **Ctrl+S** (macOS dùng **Cmd+S**). Deck Kit ghi ghi chú vào đúng tệp HTML đã chỉ định. Nhấn **Ctrl+C** trong terminal để dừng sau khi lưu. Chỉ dùng với bài bạn tin cậy và giữ riêng địa chỉ này. Server chạy trên máy của bạn và phục vụ tài nguyên trong thư mục bài. Nếu bài cần tài nguyên ngoài thư mục, hãy dùng bản HTML đã đóng gói.
+
+Thêm `--bundle` khi mở tệp nguồn nếu bạn muốn tạo lại và ghi đè tệp `index.bundle.html` sau mỗi lần lưu. Khi sửa trực tiếp bản bundle, thay đổi chỉ áp dụng cho bản đó.
+
+Nếu mở HTML bằng cách nhấp đúp, Chrome/Edge có thể yêu cầu chọn tệp lần đầu hoặc cấp lại quyền. Deck Kit ghi nhớ liên kết khi trình duyệt cho phép. Trình duyệt thiếu quyền ghi có thể tải `notes.json` để ghép bằng `scripts/apply-notes.mjs`. Bản nháp chỉ lưu trong trình duyệt tại địa chỉ hiện tại. Nếu có xung đột, tải lại trang và kiểm tra bản nháp trước khi lưu.
+
+- Mở **Cài đặt** để lưu bản sao, khôi phục ghi chú của slide, bỏ liên kết tệp, chỉnh độ rộng ghi chú, tốc độ tự cuộn và thời điểm cảnh báo. **Ctrl+Shift+S** lưu bản sao.
+- Nhấn **M** để xem ảnh thu nhỏ hoặc bấm số trang để nhảy đến slide. **A−**, **A+**, **Mở rộng** và **Tự cuộn** giúp đọc lời thoại.
+- Nhấn **D** để chọn bút, tô sáng, tẩy từng nét, đổi màu hoặc độ dày. **Backspace** hoàn tác, **Shift+Backspace** làm lại, **C** xóa nét trên slide. Nét vẽ chỉ tồn tại trong phiên trình chiếu.
+
 ## Sử dụng nâng cao
 
 - **Slide tương tác:** danh sách thuộc tính kèm ví dụ nằm trong [widgets-reference.md](widgets-reference.md). Thường chỉ cần nói với agent, ví dụ "thêm câu hỏi trắc nghiệm cuối phần 2".
