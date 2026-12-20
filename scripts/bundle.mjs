@@ -183,6 +183,8 @@ if (!flags['no-libs']) {
 const MEDIA_EXT = /\.(mp4|webm|mov|m4v|ogv|mp3|wav|ogg|oga|m4a|aac|flac|opus)$/i;
 const big = [];          // [bytes, file] of what went into the output
 const copied = [];
+const scripts = [];
+html = html.replace(/<script\b[\s\S]*?<\/script>/gi, code => '\0script' + (scripts.push(code)-1) + '\0');
 html = html.replace(/(<(?:img|source|video|audio)\b[^>]*?\b(?:src|poster)=)(["'])([^"']+)\2/gi, (m, pre, q, src) => {
   if (!isInlineable(src)) return m;
   const f = localFile(src, baseDir);
@@ -204,10 +206,12 @@ html = html.replace(/(<(?:img|source|video|audio)\b[^>]*?\b(?:src|poster)=)(["']
 html = html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, css, b) => a + inlineCssUrls(css, baseDir) + b);
 html = html.replace(/style=(["'])([^"']*url\([^"']*)\1/gi, (m, q, css) => `style=${q}${inlineCssUrls(css, baseDir)}${q}`);
 
+const markup = html;
+html = html.replace(/\0script(\d+)\0/g, (_, i) => scripts[i]);
 writeFileSync(outPath, html);
 const kb = (Buffer.byteLength(html) / 1024).toFixed(0);
 console.log(`Wrote ${outPath} (${kb} KB): ${stats.scripts} scripts, ${stats.styles} stylesheets, ${stats.fonts} font files, ${stats.assets} assets inlined.`);
-const remote = [...new Set([...html.matchAll(/\b(?:src|href)=["'](https?:\/\/[^"']+)["']/gi)].map((m) => m[1]))];
+const remote = [...new Set([...markup.matchAll(/\b(?:src|href)=["'](https?:\/\/[^"']+)["']/gi)].map((m) => m[1]))];
 if (stats.skipped) console.log(`Skipped ${stats.skipped} font blocks outside --subsets=${subsets.join(',')} (use --all-subsets for CJK etc.).`);
 if (remote.length) console.log('Still remote (needs internet):\n  ' + remote.join('\n  '));
 if (stats.missing.length) console.log('Not found, left as-is:\n  ' + [...new Set(stats.missing)].join('\n  '));

@@ -35,6 +35,7 @@
  *               --preview → …/<name>-preview/ ; each deploy overwrites that folder
  */
 
+import { stripNotes } from './lib/privacy.mjs';
 import { mkdirSync, mkdtempSync, copyFileSync, existsSync, writeFileSync, readdirSync, readFileSync, realpathSync, statSync, cpSync } from 'node:fs';
 import { resolve, dirname, join, basename, extname } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
@@ -129,12 +130,9 @@ console.log('  ' + b.stdout.trim().split('\n')[0]);
   let html = readFileSync(f, 'utf8');
   let stripped = 0;
   if (!opt['keep-notes']) {
-    // Only touch markup: inlined scripts (deck-kit itself) contain "<aside class=notes>" in strings.
-    html = html.split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)/i).map((part) => {
-      if (/^<script\b[^>]*id=["']speaker-notes["']/i.test(part)) { stripped++; return part.replace(/(<script[^>]*>)[\s\S]*?(<\/script>)/i, '$1[]$2'); }
-      if (/^<(script|style)\b/i.test(part)) return part;
-      return part.replace(/[ \t]*<aside\b[^>]*\sclass\s*=\s*["'][^"']*\bnotes\b[^"']*["'][^>]*>[\s\S]*?<\/aside>[ \t]*\n?/gi, () => { stripped++; return ''; });
-    }).join('');
+    const clean = stripNotes(html);
+    stripped = clean !== html;
+    html = clean;
   }
   html = html.replace(/<head([^>]*)>/i, `<head$1>\n<meta name="deck-kit-id" content="${deckId}">\n<meta name="deck-kit-published" content="1">`);
   writeFileSync(f, html);

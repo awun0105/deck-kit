@@ -64,6 +64,7 @@
       current: 'Current', drawOn: 'Drawing — C clears, Esc stops', laserOn: 'Laser pointer — L to stop',
       edit: '✎ Edit', done: '✓ Done', saveFile: '💾 Save to file', unsaved: '{n} unsaved', saved: 'Notes saved to {f}',
       nothing: 'No note changes to save', restored: 'Restored {n} unsaved note edit(s) — press P, then Save',
+      differentTitle: 'Write to a deck with a different title? ',
       otherFile: 'You picked "{a}" but this deck is "{b}". Write to it anyway?',
       downloaded: 'Saved notes.json — merge it with: node scripts/apply-changes.mjs <deck.html> notes.json',
       saveFailed: 'Could not save: {e}', pickDeck: 'Pick this deck\'s own HTML file to save into',
@@ -98,6 +99,7 @@
       current: 'Hiện tại', drawOn: 'Đang vẽ — C xoá, Esc thoát', laserOn: 'Con trỏ laser — bấm L để tắt',
       edit: '✎ Sửa', done: '✓ Xong', saveFile: '💾 Lưu vào file', unsaved: '{n} chưa lưu', saved: 'Đã lưu ghi chú vào {f}',
       nothing: 'Không có ghi chú nào thay đổi', restored: 'Đã khôi phục {n} ghi chú chưa lưu — bấm P rồi Lưu',
+      differentTitle: 'Ghi vào bài có tiêu đề khác? ',
       otherFile: 'Bạn chọn "{a}" nhưng deck này là "{b}". Vẫn ghi vào file đó?',
       downloaded: 'Đã tải notes.json — ghép vào deck bằng: node scripts/apply-changes.mjs <deck.html> notes.json',
       saveFailed: 'Không lưu được: {e}', pickDeck: 'Chọn chính file HTML của deck này để lưu',
@@ -265,6 +267,8 @@
     .dk-menu .dk-sec { color: #93C5FD; font-weight: 700; margin: 12px 0 2px; break-after: avoid; }
     .dk-menu button { display: flex; gap: 12px; width: 100%; text-align: left; font: inherit; color: #E2E8F0;
       background: none; border: 0; border-bottom: 1px solid rgba(148,163,184,.2); padding: 6px 4px; cursor: pointer; break-inside: avoid; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
     .dk-menu button:hover, .dk-menu button:focus-visible { background: rgba(59,130,246,.18); outline: none; }
     .dk-menu button.dk-cur { color: #fff; background: rgba(59,130,246,.32); }
     .dk-menu button span:first-child { width: 64px; flex: none; color: #94A3B8; font-variant-numeric: tabular-nums; }
@@ -379,7 +383,7 @@
     .dk-options {display:grid;gap:10px;font-size:14px}
     .dk-options label {display:flex;align-items:center;justify-content:space-between;gap:12px}
     .dk-options input {max-width:110px}
-    .dk-overview {inset:16px 16px 72px;max-height:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
+    .dk-overview {inset:16px 16px 72px;max-height:none;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
     .dk-overview button {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .dk-overview span {display:block;aspect-ratio:16/9;overflow:hidden;margin-bottom:8px;pointer-events:none}
     .dk-overview iframe {width:1600px;height:900px;transform-origin:top left;border:0;pointer-events:none}
@@ -1291,13 +1295,20 @@
 
   // ── Presenter view ───────────────────────────────────────────────────────
   const baseUrl = () => location.href.replace(/[?#].*$/, '');
-  function send(win, msg) { try { if (win && !win.closed) win.postMessage(msg, '*'); } catch (e) {} }
+  function send(win, msg) { try { if (win && !win.closed) win.postMessage(msg, location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin); } catch (e) {} }
   function stateMsg() { return { dk: 'state', width: innerWidth, height: innerHeight, index: cur, total: slides.length, timer, blank, steps: stepInfo() }; }
   function broadcast() { if (ROLE === 'main' && presenterWin && !presenterWin.closed) send(presenterWin, stateMsg()); }
 
+  const presenterKey = 'deck-kit:presenter:' + location.pathname;
+  function presenterSession(create = false) {
+    try {
+      if (create) sessionStorage.setItem(presenterKey, crypto.getRandomValues(new Uint32Array(4)).join('-'));
+      return sessionStorage.getItem(presenterKey);
+    } catch { return null; }
+  }
   function openPresenter() {
     if (presenterWin && !presenterWin.closed) { presenterWin.focus(); return; }
-    presenterWin = window.open(`${baseUrl()}?dk=presenter#${cur + 1}`, 'deck-kit-presenter', 'width=1280,height=800');
+    presenterWin = window.open(`${baseUrl()}?dk=presenter&session=${presenterSession(true)}#${cur + 1}`, 'deck-kit-presenter', 'width=1280,height=800');
     if (!presenterWin) { flash(L.popup, 4000); return; }
     show('notes', false);
   }
@@ -1427,20 +1438,31 @@
       if (top >= notesBox.scrollHeight - notesBox.clientHeight) return pv.stopScroll();
       scrollFrame = requestAnimationFrame(step);
     }
+    // A lazy iframe still creates a browsing context. Mount visible thumbnails only.
+    const thumbnails = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (overview.hidden || !target.isConnected) continue;
+        const slot = target.firstChild;
+        if (!isIntersecting) { slot.replaceChildren(); continue; }
+        if (slot.firstChild) continue;
+        const frame = document.createElement('iframe');
+        frame.tabIndex = -1;
+        frame.setAttribute('aria-hidden','true');
+        frame.src = baseUrl() + '?dk=mirror#' + (+target.dataset.slide + 1);
+        frame.style.transform = 'scale(' + slot.clientWidth / 1600 + ')';
+        slot.append(frame);
+      }
+    }, { root: overview });
     pv.toggleOverview = () => {
       overview.hidden = !overview.hidden;
-      if (overview.hidden) { overview.replaceChildren(); return; }
+      if (overview.hidden) { thumbnails.disconnect(); overview.replaceChildren(); return; }
       options.hidden = true;
       slides.forEach((s, i) => {
         const btn = el('button', '', `<span></span>${i+1} · ${esc(titleOf(s,i))}`);
         btn.dataset.slide = i;
         btn.setAttribute('aria-current', String(i === cur));
         overview.append(btn);
-        const frame = document.createElement('iframe');
-        frame.loading = 'lazy'; frame.tabIndex = -1;
-        frame.src = baseUrl() + '?dk=mirror#' + (i + 1);
-        btn.firstChild.append(frame);
-        frame.style.transform = 'scale(' + btn.firstChild.clientWidth / 1600 + ')';
+        thumbnails.observe(btn);
         btn.onclick = () => { goto(i); pv.toggleOverview(); };
       });
     };
@@ -1600,7 +1622,7 @@
     pv.heard = () => { heard = true; };
     const ping = () => {
       if (!window.opener || window.opener.closed) { pv.msg.textContent = L.lost; return; }
-      if (!heard) send(window.opener, { dk: 'hello' });
+      if (!heard) send(window.opener, { dk: 'hello', session: new URLSearchParams(location.search).get('session') });
     };
     ping();
     setInterval(ping, 1500);
@@ -1631,11 +1653,14 @@
   }
 
   function onMessage(e) {
+    const expectedOrigin = location.protocol === 'file:' ? 'null' : location.origin;
+    if (!e.source || e.origin !== expectedOrigin) return;
     const m = e.data;
     if (!m || typeof m !== 'object' || !m.dk) return;
     if (ROLE === 'main') {
       // A reloaded audience window re-adopts the presenter that says hello.
-      if (m.dk === 'hello' && (!presenterWin || presenterWin.closed)) presenterWin = e.source;
+      if (m.dk === 'hello' && (!presenterWin || presenterWin.closed) &&
+          m.session && m.session === presenterSession()) presenterWin = e.source;
       if (e.source !== presenterWin) return;
       if (m.dk === 'selection') { applySelection(m); return; }
       if (m.dk === 'pen' && ['pen', 'highlight', 'eraser'].includes(m.tool) &&
@@ -1995,6 +2020,12 @@
     if (!fileHandle) {
       if (onPick) onPick();
       [fileHandle] = await window.showOpenFilePicker({ types: [{ description: 'HTML', accept: { 'text/html': ['.html', '.htm'] } }] });
+      const selected = await fileHandle.getFile();
+      const title = new DOMParser().parseFromString(await selected.text(), 'text/html').title;
+      if (title !== document.title && !confirm(L.differentTitle + title)) {
+        fileHandle = null;
+        throw new DOMException('Cancelled', 'AbortError');
+      }
       if (fileHandle.name !== deckName() && !confirm(fmt(L.otherFile, { a: fileHandle.name, b: deckName() }))) {
         fileHandle = null;
         const e = new Error('cancelled'); e.name = 'AbortError'; throw e;
@@ -4151,7 +4182,7 @@
 
   // ── Public API ───────────────────────────────────────────────────────────
   const api = {
-    version: '2.0.0',
+    version: '2.1.0-rc.1',
     role: ROLE,
     get index() { return cur; },
     get length() { return slides.length; },

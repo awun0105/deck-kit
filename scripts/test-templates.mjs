@@ -57,7 +57,7 @@ async function editRoundTrip(page, file, slide) {
   if (!box) return { skipped: true };
   await page.keyboard.press('e');
   await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.mouse.move(box.x + 40, box.y + 20, { steps: 4 }); await page.mouse.up();
-  await page.mouse.click(box.x + 40, box.y + 20, { clickCount: 2 });
+  await page.mouse.click(box.x + 40, box.y + 20, { count: 2 });
   await page.keyboard.type(' QA');
   await page.keyboard.press('Escape');
   await page.keyboard.press('e');
@@ -383,7 +383,7 @@ if (!only || only === 'features') {
     const box = await page.evaluate((i) => { const r = DeckKit.slides[i].querySelector('.katex').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, mi);
     await page.keyboard.press('e');
     await page.mouse.click(box.x, box.y);
-    await page.mouse.click(box.x, box.y, { clickCount: 2 });
+    await page.mouse.click(box.x, box.y, { count: 2 });
     await sleep(100);
     await page.keyboard.press('End');
     await page.keyboard.type(' QA');
