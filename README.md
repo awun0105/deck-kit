@@ -15,22 +15,7 @@
 
 </div>
 
-## Dùng thử bản ứng viên phát hành
-
-Tải ZIP đầy đủ từ [Releases](https://github.com/awun0105/deck-kit/releases) khi có bản phát hành, hoặc lấy nhánh release/2.1.0. Giải nén và mở terminal trong thư mục deck-kit. Các lệnh dưới đây cần Node.js 22.12 trở lên và Chrome. Để xem mẫu ngay, mở template.html trong một thư mục con của templates/.
-
-```sh
-npm ci --include=dev --ignore-scripts
-npm run doctor
-node scripts/cli.mjs new playful ./talk --lang=vi
-node scripts/cli.mjs serve ./talk
-```
-
-Mở URL mà terminal in ra, nhấn **P**, sửa ghi chú rồi nhấn **Ctrl/Cmd+S**. Dừng máy chủ bằng Ctrl+C. Nếu muốn gọi lệnh `deck-kit` ở mọi thư mục, chạy thêm `npm link`.
-
-Để cài skill, chạy `node scripts/install.mjs --agent=codex`. Thay codex bằng claude hoặc gemini nếu cần. Khởi động lại agent. Khi nâng cấp, chạy trình cài từ ZIP mới với `--action=update`. Dùng `--action=rollback` để quay lại phiên bản trước hoặc `--action=uninstall` để chuyển bản cài vào deck-kit-backups trong thư mục của agent. Trình cài giữ nguyên thư mục và liên kết do bạn tự tạo. Hãy lưu bài thuyết trình bên ngoài thư mục cài đặt.
-
-[![Deck Kit demo](assets/demo.gif)](assets/walkthrough.mp4)
+https://github.com/user-attachments/assets/8f2b865c-e0fa-4fd2-a6bd-7b78446f8669
 
 ---
 
@@ -50,7 +35,7 @@ Mở URL mà terminal in ra, nhấn **P**, sửa ghi chú rồi nhấn **Ctrl/Cm
 
 ## Tổng quan
 
-deck-kit giúp làm bài thuyết trình bằng HTML cùng coding agent như Claude Code, Codex hay Gemini CLI. Chỉ cần mô tả bài nói: agent chọn một trong 34 mẫu, viết nội dung và ghi chú người nói, rồi trả về một file HTML. File mở bằng trình duyệt là trình chiếu được, không cần PowerPoint hay mạng.
+Deck Kit giúp bạn tạo bài thuyết trình HTML cùng Claude Code, Codex hoặc Gemini CLI. Bạn mô tả chủ đề, người nghe và thời lượng. Agent chọn ba trong 34 mẫu và đặt các bìa cạnh nhau trên một trang. Sau khi bạn chọn mẫu, agent viết slide và ghi chú người nói. Bạn mở tệp HTML trong trình duyệt để trình chiếu.
 
 ## Ảnh chụp màn hình
 
@@ -429,7 +414,7 @@ deck-kit giúp làm bài thuyết trình bằng HTML cùng coding agent như Cla
 
 ## Hướng dẫn bắt đầu
 
-Cần Node.js 22.12 trở lên và Google Chrome (Chrome dùng để kiểm tra và xuất file; nên chạy thử trên trình duyệt sẽ dùng khi trình chiếu).
+Các công cụ cần Node.js 22.12 trở lên và Chrome. Nếu Chrome nằm ở vị trí khác mặc định, hãy đặt biến `CHROME_PATH`. Để xem bài, bạn chỉ cần mở tệp HTML trong trình duyệt.
 
 ### 1. Cài đặt
 
@@ -440,14 +425,17 @@ Với Claude Code, cài dạng plugin:
 /plugin install deck-kit@deck-kit
 ```
 
-Với agent khác, tải mã nguồn về rồi mở agent trong thư mục `deck-kit` (agent tự đọc `AGENTS.md`):
+Để cài trực tiếp, tải bản ZIP đầy đủ từ [Releases](https://github.com/awun0105/deck-kit/releases), giải nén rồi mở terminal trong thư mục `deck-kit`. Chọn `codex`, `claude` hoặc `gemini` tùy theo agent bạn dùng.
 
 ```bash
-git clone https://github.com/awun0105/deck-kit.git
-cd deck-kit && npm ci --include=dev --ignore-scripts
+npm ci --include=dev --ignore-scripts
+npm run doctor
+node scripts/install.mjs --agent=codex
 ```
 
-Mở `examples/deck-kit-demo/index.html` để xem thử deck-kit làm được gì.
+Khởi động lại agent sau khi cài. Để nâng cấp, chạy trình cài từ ZIP mới với `--action=update`. Dùng `--action=rollback` để quay lại bản trước hoặc `--action=uninstall` để gỡ bản đã cài. Lưu bài thuyết trình bên ngoài thư mục skill.
+
+Mở [bài giới thiệu 5 phút](examples/intro/index.html) trên máy hoặc xem [bài mẫu có các tính năng tương tác](examples/deck-kit-demo/index.html).
 
 ### 2. Làm một bộ slide
 
@@ -500,6 +488,8 @@ Nếu mở HTML bằng cách nhấp đúp, Chrome/Edge có thể yêu cầu ch�
 - Nhấn **M** để xem ảnh thu nhỏ hoặc bấm số trang để nhảy đến slide. **A−**, **A+**, **Mở rộng** và **Tự cuộn** giúp đọc lời thoại.
 - Nhấn **D** để chọn bút, tô sáng, tẩy từng nét, đổi màu hoặc độ dày. **Backspace** hoàn tác, **Shift+Backspace** làm lại, **C** xóa nét trên slide. Nét vẽ chỉ tồn tại trong phiên trình chiếu.
 
+![Từ lời nhắn đến câu hỏi tương tác và nét vẽ đồng bộ giữa hai cửa sổ Deck Kit](./assets/demo.gif)
+
 ## Sử dụng nâng cao
 
 - **Slide tương tác:** danh sách thuộc tính kèm ví dụ nằm trong [widgets-reference.md](widgets-reference.md). Thường chỉ cần nói với agent, ví dụ "thêm câu hỏi trắc nghiệm cuối phần 2".
@@ -507,27 +497,18 @@ Nếu mở HTML bằng cách nhấp đúp, Chrome/Edge có thể yêu cầu ch�
 - **Xuất file và chia sẻ:** bấm `X` trong deck để in PDF hoặc lấy sẵn lệnh, hoặc chạy trực tiếp:
 
   ```bash
-  node scripts/export.mjs ~/slides/kalman/index.html --pdf --pptx
-  node scripts/deploy.mjs ~/slides/kalman/index.html --to=vercel   # hoặc cloudflare, github
+  node scripts/cli.mjs export ~/slides/kalman --pdf --pptx
+  node scripts/cli.mjs bundle ~/slides/kalman
+  node scripts/cli.mjs deploy ~/slides/kalman --to=vercel --dry-run   # hoặc cloudflare, github
   ```
 
-  Deck đưa lên mạng là công khai; ghi chú người nói được loại khỏi bản đăng.
+  Bài đăng lên mạng là công khai. Lệnh deploy mặc định loại bỏ ghi chú theo định dạng chuẩn. Bản bundle ngoại tuyến vẫn giữ ghi chú. Hãy đọc [hướng dẫn về quyền riêng tư](SECURITY.md) trước khi chia sẻ và mở thử bản bundle khi tắt mạng.
 
 Các lệnh và tùy chọn khác được mô tả trong [AGENTS.md](AGENTS.md), mục 8 và 9.
 
-
-## Xử lý sự cố
-
-- Nếu không tìm thấy Chrome, đặt CHROME_PATH tới tệp thực thi và chạy lại npm run doctor. Cho phép cửa sổ bật lên để mở P.
-- Khi có xung đột, sao chép phần đang sửa trước khi tải lại. Mở URL do lệnh serve in ra để lưu thẳng vào tệp. Khi mở qua file://, trình duyệt có thể yêu cầu chọn tệp.
-- Để dùng ngoại tuyến, chạy `node scripts/cli.mjs bundle ./talk`, tắt mạng rồi mở thử index.bundle.html. Kiểm tra cảnh báo về phông chữ và nội dung nhúng. Bản bundle giữ ghi chú.
-- Chạy thử `node scripts/cli.mjs deploy ./talk --to=github --dry-run` và kiểm tra HTML trước khi đăng. Giữ kín URL chỉnh sửa.
-
 ## Đóng góp
 
-[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
-
-Báo lỗi và góp ý qua [GitHub Issues](https://github.com/awun0105/deck-kit/issues). Khi gửi pull request, chỉ sửa runtime trong `runtime/`, chạy `npm run sync` rồi `npm test`.
+Báo lỗi và góp ý qua [GitHub Issues](https://github.com/awun0105/deck-kit/issues). Khi gửi pull request, xem [hướng dẫn đóng góp](CONTRIBUTING.md) và [phạm vi kiểm thử](QA.md).
 
 ## Lời cảm ơn
 

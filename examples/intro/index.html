@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deck Kit • Từ ý tưởng đến buổi nói chuyện</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+/* Playful — peach paper, ink outlines and hand-drawn shapes. */
+*{box-sizing:border-box;margin:0}
+:root{--ink:#201d1a;--paper:#fff6e1;--peach:#f0c8a0;--orange:#ff754d;--green:#cadf92;--u:min(1vw,1.77vh)}
+body{background:var(--peach);color:var(--ink);font:500 calc(var(--u)*1.85)/1.45 'Be Vietnam Pro',sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;display:grid;place-items:center;visibility:hidden;opacity:0;transition:opacity .35s;overflow:hidden;background:var(--peach)}
+.slide.active{visibility:visible;opacity:1}
+.sheet{width:calc(100*var(--u));height:calc(56.25*var(--u));padding:3.2em;position:relative;display:flex;flex-direction:column;justify-content:center}
+header,footer{position:absolute;left:3.2em;right:3.2em;display:flex;justify-content:space-between;align-items:center}
+header{top:1.65em;border-bottom:2px solid;padding-bottom:.55em}
+header span,footer span,.label{font:700 .73em 'Space Grotesk',sans-serif;letter-spacing:.1em;text-transform:uppercase}
+header b{letter-spacing:-.065em;font:700 1.1em 'Space Grotesk',sans-serif}
+footer{bottom:1.65em}
+h1,h2{font-weight:900;letter-spacing:-.063em;line-height:1.13}
+h1{font:700 6.25em/.99 'Space Grotesk',sans-serif;letter-spacing:-.09em;margin:0 0 .18em -.04em}
+h2{font-size:2.52em}
+p{max-width:29em;margin-top:1em}
+em{font-style:normal;background:linear-gradient(transparent 64%,#fff1a5 64%,#fff1a5 94%,transparent 94%)}
+.art{position:absolute;width:46%;right:3%;top:15%;height:70%;overflow:visible}
+.tag{font-size:.79em;border:2px solid;border-radius:2em;padding:.32em .84em;display:inline-block;width:fit-content;margin-bottom:1.25em;background:var(--paper);transform:rotate(-3deg)}
+.cream{background:var(--paper)}.lime{background:var(--green)}
+nav{position:fixed;right:calc(5.9*var(--u));bottom:calc(2.3*var(--u));display:flex;gap:.36em;align-items:center;z-index:5}
+button{color:inherit;font:inherit;background:none;cursor:pointer;border:2px solid}
+nav button{border-radius:50%;width:1.85em;height:1.85em;line-height:1}
+nav button:hover,button:focus-visible{background:var(--paper)}
+nav output{font:700 .78em 'Space Grotesk';margin-right:.6em}
+blockquote{font-size:1.43em;max-width:28em;line-height:1.5;margin:1.1em 0 .4em;padding:1em 1.3em;background:white;border:2px solid;box-shadow:.2em .2em;border-radius:1em 1em 1em 0;transform:rotate(-1deg)}
+blockquote b{background:var(--peach);font-weight:700}
+.row{display:flex;gap:1.1em;margin-top:2em}
+figure{flex:1;min-width:0}
+.cover{aspect-ratio:16/9;position:relative;border:2px solid;display:grid;align-content:center;padding:7%;font-weight:900;letter-spacing:-.06em;line-height:1.1;font-size:1.14em}
+figure:nth-child(1) .cover{background:#fff9ee;font:700 1.1em Georgia;text-align:center}
+figure:nth-child(2) .cover{background:#ffed77;color:#204bb9;border-color:var(--ink)}
+figure:nth-child(3) .cover{background:var(--peach);box-shadow:.23em .23em;transform:rotate(-3deg)}
+.cover i{position:absolute;right:7%;top:7%;font:1.5em sans-serif}
+figcaption{margin-top:1em;font-size:.81em}
+figcaption strong{float:right}
+.keys{margin-top:1.5em;display:grid;gap:.75em}
+kbd{font:700 1.05em 'Space Grotesk';display:inline-block;padding:.14em .4em;min-width:2em;text-align:center;background:var(--paper);border:2px solid;border-radius:.3em;box-shadow:0 .11em;margin-right:.6em}
+[data-quiz]{margin-top:1.2em;min-height:9.6em}
+[data-option]{display:block;text-align:left;border-radius:.55em;width:100%;padding:.68em 1em;margin-bottom:.6em;background:var(--paper)}
+[data-option]:hover{transform:translateX(.25em)}
+[data-explain]{margin-top:.7em;font-size:.9em;max-width:none}
+.files{margin-top:1.4em}
+.files div{border-top:2px solid;display:grid;grid-template-columns:30% 1fr;align-items:center;padding:.68em 0}
+.files b{font:700 1.27em 'Space Grotesk'}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{nav{display:none}.slide{position:relative;opacity:1;visibility:visible;height:100vh;break-after:page}}
+</style>
+</head>
+<body>
+<main>
+<section class="slide active" data-title="Làm quen với Deck Kit" data-sec="Bắt đầu" data-min="0.5">
+<div class="sheet"><span class="tag">5 phút làm quen</span>
+<h1>Deck Kit</h1>
+<p style="font-size:1.26em;margin-top:0">Từ một lời nhắn đến<br>một bài trình chiếu <em>HTML.</em></p>
+<svg class="art" viewBox="0 0 520 470" aria-hidden="true">
+<g fill="none" stroke="#201d1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="258" cy="417" rx="163" ry="16" fill="#dca577" stroke="none"/>
+<path d="M218 323q-32 27-31 75l-46 6q-20-27 43-23m107-67q40 15 57 71l40 11q-2-32-46-28" fill="#201d1a"/>
+<rect x="93" y="100" width="335" height="230" rx="22" fill="#201d1a" transform="rotate(11 260 220)"/>
+<rect x="79" y="94" width="335" height="230" rx="22" fill="#ff754d" transform="rotate(2 245 210)"/>
+<g transform="rotate(-9 245 210)"><rect x="64" y="77" width="335" height="230" rx="22" fill="#fff6e1"/>
+<path d="M65 127h334"/><circle cx="90" cy="102" r="6" fill="#ff754d"/><circle cx="112" cy="102" r="6" fill="#cadf92"/>
+<g fill="#201d1a"><ellipse cx="197" cy="190" rx="12" ry="28"/><ellipse cx="264" cy="190" rx="12" ry="28"/></g>
+<path d="M171 233q57 64 122-1"/><path d="M64 188Q-8 212 35 276M398 193q77 38 72-64"/>
+<path d="M469 129l-19-17m20 17 3-26m-3 26 23-16"/></g>
+<path fill="#ffed77" d="M384 17l9 31 33 10-33 10-9 33-11-33-32-10 32-10z"/>
+<path d="M37 80L16 59m39 6L46 34M42 106l-32-3"/>
+</g></svg>
+</div>
+<aside class="notes">Bạn thường bắt đầu làm slide bằng cách chọn màu hay viết nội dung? Hôm nay mình sẽ bắt đầu bằng một tin nhắn. Deck Kit giúp một trợ lý như Claude Code, Codex hoặc Gemini CLI biến tin nhắn đó thành bài trình chiếu HTML. Chính bài bạn đang xem cũng chạy trong trình duyệt.</aside>
+</section>
+<section class="slide cream" data-title="Viết lời nhắn cho agent" data-sec="Chuẩn bị" data-min="0.75">
+<div class="sheet"><h2>Bạn muốn nói gì,<br>với ai, trong bao lâu?</h2>
+<blockquote>“Dùng Deck Kit làm bài <b>5 phút</b> cho <b>sinh viên năm nhất</b> về cách ghi chép trên lớp. Mình thích màu ấm và hình minh họa.”</blockquote>
+<p>Thử thay phần in đậm bằng tình huống của bạn.</p></div>
+<aside class="notes">Giả sử bạn sắp gặp một nhóm sinh viên mới nhập học. Họ muốn biết nên ghi gì khi giảng viên nói nhanh. Hãy cho agent biết điều đó, thời lượng và cách bạn sẽ trình bày. Nếu bạn chưa chắc về phong cách, hãy mô tả cảm giác mong muốn. Một bài nói trực tiếp có thể để phần giải thích trong ghi chú thay vì đưa cả đoạn lên màn hình.</aside>
+</section>
+<section class="slide lime" data-title="Chọn một trong ba bìa" data-sec="Chuẩn bị" data-min="0.75">
+<div class="sheet"><h2>Ba bìa cho cùng một ý tưởng</h2>
+<p>Agent chọn ba trong 34 mẫu để bạn xem cạnh nhau.</p>
+<div class="row">
+<figure><div class="cover"><i>✿</i>Ghi chép<br>trên lớp</div><figcaption>01 &nbsp; Daisy Days</figcaption></figure>
+<figure><div class="cover"><i>✎</i>Ghi chép<br>trên lớp</div><figcaption>02 &nbsp; Pin &amp; Paper</figcaption></figure>
+<figure><div class="cover"><i>◉</i>Ghi chép<br>trên lớp</div><figcaption>03 &nbsp; Playful <strong>✓</strong></figcaption></figure>
+</div></div>
+<aside class="notes">Đây là minh họa cho trang chọn mẫu. Cùng một tiêu đề nhưng ba cách trình bày tạo ra ba cảm giác khác nhau. Trong trang chọn thật, bạn bấm vào một bìa để phóng to rồi nói tên mẫu cho agent. Mình chọn Playful vì muốn buổi đầu tiên có cảm giác gần gũi. Agent sẽ dùng lựa chọn ấy cho các trang tiếp theo.</aside>
+</section>
+<section class="slide" data-title="Thử trả lời một câu hỏi" data-sec="Tương tác" data-min="1">
+<div class="sheet"><span class="tag">Bấm vào một đáp án</span><h2>Khi thầy cô nói nhanh,<br>bạn sẽ ghi gì trước?</h2>
+<div data-quiz>
+<button data-option>A &nbsp; Chép nguyên văn từng câu.</button>
+<button data-option data-correct>B &nbsp; Ghi ý chính và một ví dụ.</button>
+<p data-explain>Thử chừa một dòng trống để bổ sung chi tiết sau giờ học.</p>
+</div></div>
+<aside class="notes">Đến phần mọi người cùng thử. Hãy giơ tay nếu bạn thường cố chép từng câu. Bây giờ mình chọn đáp án B. Ngay trên slide, lựa chọn đúng được đánh dấu và một gợi ý xuất hiện. Hãy thử ghi lại ý chính bằng lời của bạn rồi thêm một ví dụ. Bạn có thể nhờ agent tạo những câu hỏi tương tự từ tài liệu của mình.</aside>
+</section>
+<section class="slide cream" data-title="Trình chiếu với hai cửa sổ" data-sec="Trình chiếu" data-min="1.25">
+<div class="sheet"><h2>Bạn thấy ghi chú.<br>Khán giả thấy <em>slide.</em></h2>
+<div class="keys">
+<div><kbd>P</kbd>Mở cửa sổ người nói</div>
+<div><kbd>L</kbd>Bật hoặc tắt laser</div>
+<div><kbd>D</kbd>Vẽ trực tiếp lên slide</div>
+</div>
+<svg class="art" style="width:38%;right:4%;top:19%" viewBox="0 0 480 420" aria-hidden="true">
+<g stroke="#201d1a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<rect x="77" y="42" width="350" height="223" rx="14" fill="#201d1a"/>
+<rect x="90" y="55" width="324" height="184" rx="6" fill="#f0c8a0"/>
+<path d="M175 165q22-82 71-54t74 47l33-48" fill="none" stroke="#ff5c40" stroke-width="10"/>
+<path d="M302 264v56h62" fill="none"/>
+<rect x="28" y="211" width="247" height="144" rx="11" fill="#cadf92"/>
+<rect x="41" y="226" width="127" height="108" rx="6" fill="#f0c8a0"/>
+<path d="M60 290q10-37 30-24t32 20l18-21" stroke="#ff5c40" fill="none" stroke-width="6"/>
+<path d="M188 241h65m-65 20h65m-65 20h40m-40 20h49" fill="none"/>
+<path d="M7 355h290l-17 22H26z" fill="#fff"/>
+</g></svg>
+</div>
+<aside class="notes">Nhấn P để mở cửa sổ người nói. Kéo cửa sổ chính sang màn hình chiếu và giữ phần ghi chú trên máy của bạn. Hãy thử di chuyển laser, rồi nhấn D và gạch chân một ý. Nét vẽ sẽ hiện ở cả hai nơi. Nhấn Backspace để hoàn tác. Trong cửa sổ này, bạn cũng có thể xem trước trang kế tiếp và theo dõi thời gian còn lại. Khi dùng lệnh serve, bạn có thể sửa ghi chú và lưu trực tiếp bằng Ctrl hoặc Cmd cộng S.</aside>
+</section>
+<section class="slide" data-title="Chọn định dạng để chia sẻ" data-sec="Chia sẻ" data-min="0.75">
+<div class="sheet"><h2>Bạn sẽ gửi bản nào?</h2>
+<div class="files"><div><b>HTML</b><span>Để người xem tự bấm thử câu hỏi.</span></div>
+<div><b>PDF</b><span>Để đọc lại hoặc in ra giấy.</span></div>
+<div><b>PPTX</b><span>Để trình chiếu bằng PowerPoint.</span></div></div>
+<p><em>Kiểm tra ghi chú riêng trước khi gửi.</em></p></div>
+<aside class="notes">Nếu muốn người nhận tự trả lời câu hỏi, hãy gửi bản HTML đã đóng gói và thử trước khi tắt mạng. Nếu họ chỉ cần đọc, PDF là lựa chọn gọn hơn. Bản PowerPoint mặc định giữ hình ảnh từng slide. Với bản có chữ chỉnh sửa được, hãy kiểm tra phông chữ. Cuối cùng, đừng quên rà lại ghi chú riêng. Giờ hãy thử bắt đầu từ một lời nhắn về chủ đề của bạn.</aside>
+</section>
+</main>
+<nav aria-label="Điều hướng"><output></output><button aria-label="Trang trước">←</button><button aria-label="Trang sau">→</button></nav>
+<script>
+const pages=[...document.querySelectorAll('.slide')];
+let at=0;
+const show=i=>{
+  at=Math.max(0,Math.min(pages.length-1,i));
+  pages.forEach((s,j)=>s.classList.toggle('active',j===at));
+  document.querySelector('output').textContent=(at+1)+' / '+pages.length;
+};
+pages.forEach(s=>{
+  const box=s.querySelector('.sheet');
+  box.insertAdjacentHTML('afterbegin','<header><b>deck kit ✳</b><span>'+s.dataset.sec+'</span></header>');
+});
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>show(at+(i?1:-1)));
+window.deckAdapter={go:show,index:()=>at};
+show(0);
+</script>
+<script src="../../runtime/deck-kit.js"></script>
+</body>
+</html>

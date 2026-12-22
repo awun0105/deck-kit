@@ -15,24 +15,7 @@
 
 </div>
 
-## Try the release candidate
-
-Download the full ZIP from [Releases](https://github.com/awun0105/deck-kit/releases) when available, or clone the release/2.1.0 branch. Extract the folder and open a terminal there. Use Node.js 22.12+ and Chrome. To browse without installing tools, open a template.html in templates/.
-
-```sh
-npm ci --include=dev --ignore-scripts
-npm run doctor
-node scripts/cli.mjs new playful ./talk --lang=vi
-node scripts/cli.mjs serve ./talk
-```
-
-Open the printed URL and press **P**. Use **Ctrl/Cmd+S** to save notes. Stop the local editor with Ctrl+C. Run `npm link` only if you want the global `deck-kit` command.
-
-To install the skill, run `node scripts/install.mjs --agent=codex`. Replace codex with claude or gemini as needed. Restart the agent. For updates, run the installer from a new archive with `--action=update`. Use `--action=rollback` to restore the previous version or `--action=uninstall` to move the installation to the agent’s deck-kit-backups directory. Existing unmanaged folders and links are preserved. Keep decks outside the installation.
-
-[20-second demo](assets/walkthrough.mp4) · [Cover chooser](assets/choose.jpg) · [Presenter](assets/presenter.jpg) · [Support matrix](QA.md) · [Privacy](SECURITY.md)
-
-[![Deck Kit demo](assets/demo.gif)](assets/walkthrough.mp4)
+https://github.com/user-attachments/assets/8f2b865c-e0fa-4fd2-a6bd-7b78446f8669
 
 ---
 
@@ -52,7 +35,7 @@ To install the skill, run `node scripts/install.mjs --agent=codex`. Replace code
 
 ## Overview
 
-deck-kit lets you build HTML presentations with a coding agent such as Claude Code, Codex or Gemini CLI. Describe the talk: the agent picks one of 34 templates, writes the slides and speaker notes, and hands back one HTML file. Open it in a browser to present — no PowerPoint, no internet needed.
+Deck Kit helps you create HTML presentations with Claude Code, Codex or Gemini CLI. Describe your audience, topic and time limit. Your agent shows three covers from 34 templates on one page. Pick one and the agent writes the slides and speaker notes. Open the HTML in your browser to present.
 
 ## Screenshots
 
@@ -431,7 +414,7 @@ All 34 templates, three slides each (cover · mid-deck · later). Click a name t
 
 ## Getting Started
 
-You need Node.js 22.12+ and Google Chrome (Chrome is used to check and export decks; rehearse in the target browser).
+Use Node.js 22.12+ and Chrome for the tools. Set `CHROME_PATH` if Chrome is installed in a custom location. To view a deck, just open its HTML file.
 
 ### 1. Install
 
@@ -442,14 +425,17 @@ In Claude Code, install the plugin:
 /plugin install deck-kit@deck-kit
 ```
 
-With other agents, clone the repository and start the agent inside the `deck-kit` folder (it reads `AGENTS.md`):
+For a local install, extract the full ZIP from [Releases](https://github.com/awun0105/deck-kit/releases) and open a terminal in the `deck-kit` folder. Choose `codex`, `claude` or `gemini` for your agent.
 
 ```bash
-git clone https://github.com/awun0105/deck-kit.git
-cd deck-kit && npm ci --include=dev --ignore-scripts
+npm ci --include=dev --ignore-scripts
+npm run doctor
+node scripts/install.mjs --agent=codex
 ```
 
-Open `examples/deck-kit-demo/index.html` to see what deck-kit can do.
+Restart your agent. To upgrade, run the installer from the new ZIP with `--action=update`. Use `--action=rollback` to restore the previous version or `--action=uninstall` to remove the managed installation. Keep your decks outside the skill folder.
+
+Open [the five-minute introduction in Vietnamese](examples/intro/index.html) locally or explore the [interactive demo](examples/deck-kit-demo/index.html).
 
 ### 2. Make a deck
 
@@ -500,6 +486,8 @@ Opening HTML directly still works. Chrome/Edge can remember the chosen file but 
 - Use **M** for thumbnails, click the slide number to jump, or use the reader controls to resize, expand and scroll notes.
 - Press **D** for pen, highlighter, stroke eraser, color and width. Backspace undoes, Shift+Backspace redoes and C clears this slide. Ink lasts for the current session.
 
+![Deck Kit in action, from a prompt to a quiz and synchronized drawing in presenter view](./assets/demo.gif)
+
 ## Advanced Usage
 
 - **Interactive slides:** every attribute, with examples, is in [widgets-reference.md](widgets-reference.md). Usually it's enough to ask the agent, e.g. "add a quiz at the end of part 2".
@@ -507,27 +495,18 @@ Opening HTML directly still works. Chrome/Edge can remember the chosen file but 
 - **Export and share:** press `X` in the deck to print a PDF or get ready-made commands, or run:
 
   ```bash
-  node scripts/export.mjs ~/slides/kalman/index.html --pdf --pptx
-  node scripts/deploy.mjs ~/slides/kalman/index.html --to=vercel   # or cloudflare, github
+  node scripts/cli.mjs export ~/slides/kalman --pdf --pptx
+  node scripts/cli.mjs bundle ~/slides/kalman
+  node scripts/cli.mjs deploy ~/slides/kalman --to=vercel --dry-run   # or cloudflare, github
   ```
 
-  A published deck is public; speaker notes are left out of it.
+  A published deck is public. Deploy removes standard speaker notes by default. An offline bundle keeps them. Review the [privacy guide](SECURITY.md) before sharing and test the bundle with networking disabled.
 
 Every other command and option is described in [AGENTS.md](AGENTS.md), sections 8 and 9.
 
-
-## Troubleshooting
-
-- If Chrome is missing, set CHROME_PATH to its executable and rerun npm run doctor. Allow popups for P.
-- If saving reports a conflict, copy pending text before reloading. Open the printed URL for direct writes. With file URLs, the browser can ask you to choose the file.
-- For offline use run `node scripts/cli.mjs bundle ./talk` and rehearse index.bundle.html with networking disabled. Review font warnings and remote embeds. A bundle retains speaker notes.
-- Try `node scripts/cli.mjs deploy ./talk --to=github --dry-run` before publishing. Inspect the staged HTML. Do not share the editor URL.
-
 ## Contributing
 
-[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
-
-Report bugs and ideas in [GitHub Issues](https://github.com/awun0105/deck-kit/issues). For pull requests, edit the runtime only in `runtime/`, then run `npm run sync` and `npm test`.
+Report bugs and ideas in [GitHub Issues](https://github.com/awun0105/deck-kit/issues). See the [contribution guide](CONTRIBUTING.md) and [test coverage](QA.md) before submitting a pull request.
 
 ## Acknowledgement
 
