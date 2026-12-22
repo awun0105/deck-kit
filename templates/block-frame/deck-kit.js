@@ -4185,7 +4185,7 @@
 
   // ── Public API ───────────────────────────────────────────────────────────
   const api = {
-    version: '2.1.0-rc.1',
+    version: '2.1.0',
     role: ROLE,
     get index() { return cur; },
     get length() { return slides.length; },

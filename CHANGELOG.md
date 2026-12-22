@@ -1,7 +1,9 @@
 # Changelog
 
-## 2.1.0-rc.1
+## 2.1.0 — 2026-12-22
 
+- Restore the original README video and include a new five-minute Vietnamese introduction with an interactive quiz and presenter GIF.
+- Update parse5 to 8.1.1 to address GHSA-wp8c-jm64-5g84 in the deployment tool.
 - Add a single cover chooser, two-way presenter interaction, pen controls, notes editor and a local save server.
 - Add agent installation, update, rollback, removal, CLI diagnostics and two checksum-verified downloads.
 - Render visible presenter thumbnails on demand. Keep keyboard focus visible and respect reduced motion in the toolbar.

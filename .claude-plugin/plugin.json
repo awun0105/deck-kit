@@ -1,6 +1,6 @@
 {
   "name": "deck-kit",
-  "version": "2.1.0-rc.1",
+  "version": "2.1.0",
   "description": "HTML slide templates any coding agent can use to build a beautiful deck, with a presenter runtime (presenter view, notes, timer, edit mode, interactive widgets) and tools to export PDF/PNG/PPTX, import PowerPoint and deploy.",
   "skills": "./",
   "author": {
