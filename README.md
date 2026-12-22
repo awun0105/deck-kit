@@ -30,8 +30,6 @@ Mở URL mà terminal in ra, nhấn **P**, sửa ghi chú rồi nhấn **Ctrl/Cm
 
 Để cài skill, chạy `node scripts/install.mjs --agent=codex`. Thay codex bằng claude hoặc gemini nếu cần. Khởi động lại agent. Khi nâng cấp, chạy trình cài từ ZIP mới với `--action=update`. Dùng `--action=rollback` để quay lại phiên bản trước hoặc `--action=uninstall` để chuyển bản cài vào deck-kit-backups trong thư mục của agent. Trình cài giữ nguyên thư mục và liên kết do bạn tự tạo. Hãy lưu bài thuyết trình bên ngoài thư mục cài đặt.
 
-[Video 20 giây](assets/walkthrough.mp4) · [Chọn bìa](assets/choose.jpg) · [Trang P](assets/presenter.jpg) · [Phạm vi kiểm thử](QA.md) · [Quyền riêng tư](SECURITY.md)
-
 [![Deck Kit demo](assets/demo.gif)](assets/walkthrough.mp4)
 
 ---
